@@ -28,6 +28,8 @@ Electron with a React/TypeScript renderer reuses Relay's response renderer, exac
 
 Electron bundles the runtime in the distributed app. Developers build it here; end users should install and launch without Node, Python or a backend server. A portable development build is not a verified installer or signed release.
 
+The renderer, IPC and Chromium checks in M1 apply to the Electron alpha preview. The 0.1.0 Windows installer uses the Rust and Rune workspace. Its release checks cover the native executable, clean installation and upgrade, Windows accessibility and display scaling, credential storage, and reviewed exports.
+
 ## Milestones
 
 ### M1: working desktop preview

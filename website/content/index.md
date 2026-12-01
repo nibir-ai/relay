@@ -44,14 +44,15 @@ For JavaScript or TypeScript, install `npm install relay-backend`. Express uses 
 | A free Postman alternative for your own REST API | [Relay and Postman](postman-alternative/) |
 | An offline API client that uses generated endpoints | [Offline API testing](offline-api-testing/) |
 | A practical first request in FastAPI | [Test a FastAPI endpoint](fastapi-api-testing/) |
+| A standalone Windows API client under development | [Windows beta roadmap](guides/windows/) |
 | Installation, authentication, exports or team help | [Documentation library](guides/) |
 
 ## Scope and availability
 
 Relay is licensed under Apache-2.0. The Python and npm packages are named **relay-backend**; the Python import is **relay_backend**. The source repository is **nibir-ai/relay**. Relay is a local development tool, unrelated to Meta's GraphQL Relay or blockchain relayers.
 
-Local testing accepts loopback clients and hosts. Requests run real middleware, dependencies and handlers and can modify development data. Multipart uploads, OAuth browser flows, public API hosting and Postman collection import are outside the supported workflow. A manual Done status is not an automated test result.
+The published backend workspace serves loopback clients and runs real middleware, dependencies and handlers. Requests can modify development data. The workspace uses generated OpenAPI endpoints. Multipart uploads, OAuth browser flows and public API hosting are outside its scope. A Done status records manual progress.
 
-The published release is 0.0.5. Documentation may also describe explicitly marked 0.0.6 development work; check [release history](https://github.com/nibir-ai/relay/releases) before relying on unreleased features.
+The backend packages are at 0.0.5. The [0.1.0 beta plan](guides/release-0.1.0/) carries forward the work originally planned for 0.0.6. A separate [Windows x64 beta](guides/windows/) is in development. Its Rust and Rune workspace sends standalone HTTP and HTTPS requests, supports per-tab auth, and opens supported Postman Collection v2 methods and literal URLs as editable session drafts. Check [release history](https://github.com/nibir-ai/relay/releases) for published builds.
 
 [Source on GitHub](https://github.com/nibir-ai/relay) · [Python package](https://pypi.org/project/relay-backend/) · [npm package](https://www.npmjs.com/package/relay-backend)

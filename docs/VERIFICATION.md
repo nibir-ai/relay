@@ -1,5 +1,9 @@
 # Release verification
 
+## Windows beta documentation scope
+
+The documentation distinguishes the published backend workspace, the Electron alpha preview and the native Windows beta. Generated HTML, sitemap, robots rules, search data and headers use LF line endings. The Windows build passed checks for 29 HTML files and 233 searchable sections. The verifier rejected an injected CRLF file. Chromium at 390 pixels confirmed the Windows roadmap link, comparison-page scope and documentation search. All four IndexNow tests and eight search and redirect tests passed.
+
 ## Reviewed export browser acceptance
 
 Escape, Cancel and Close now restore focus to Export after the review dialog closes. All 115 frontend tests passed, including the dismissal regression. Python wheel, source archive and npm tarball builds passed.
