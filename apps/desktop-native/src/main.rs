@@ -1,18 +1,20 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod local_store;
 mod postman;
 mod response_body;
 mod transport;
 mod workspace;
 
+use local_store::{MAX_DRAFTS, SavedWorkspace, WorkspaceStore};
 use rune::{AppSpec, Key, KeyEvent, Latest, TextEdit, Tx};
 use tokio::sync::oneshot;
 use transport::{Auth, Request, Response};
 
 const THEMES: &[&str] = &["Everblush", "One Dark", "Gruvbox", "Nord", "Paper"];
 const AUTH: &[&str] = &["None", "Bearer", "Basic", "API key"];
-const EDITORS: &[&str] = &["Parameters", "Headers", "Body", "Auth"];
+const EDITORS: &[&str] = &["Parameters", "Headers", "Body", "Auth", "Organize"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ResponseView {
@@ -54,6 +56,8 @@ struct RecentResult {
 struct Draft {
     id: u64,
     name: TextEdit,
+    collection: TextEdit,
+    folder: TextEdit,
     method: String,
     url: TextEdit,
     query: Vec<Pair>,
@@ -71,6 +75,8 @@ impl Draft {
         Self {
             id,
             name: TextEdit::new(""),
+            collection: TextEdit::new(""),
+            folder: TextEdit::new(""),
             method: "GET".into(),
             url: TextEdit::new(""),
             query: vec![Pair::new("", "")],
@@ -142,6 +148,9 @@ struct State {
     import_open: bool,
     import_text: TextEdit,
     import_status: String,
+    store: Option<WorkspaceStore>,
+    saved: Option<SavedWorkspace>,
+    storage_error: String,
 }
 
 impl Default for State {
@@ -161,11 +170,56 @@ impl Default for State {
             import_open: false,
             import_text: TextEdit::new("").secure(),
             import_status: String::new(),
+            store: None,
+            saved: None,
+            storage_error: String::new(),
         }
     }
 }
 
 impl State {
+    fn open_workspace(store: Result<WorkspaceStore, &'static str>) -> Self {
+        let mut state = Self::default();
+        match store.and_then(|store| Ok((store.load()?, store))) {
+            Ok((saved, store)) => {
+                if let Some(workspace) = &saved {
+                    state.drafts = workspace.restore();
+                    state.next_id = state.drafts.len() as u64 + 1;
+                }
+                state.saved = saved;
+                state.store = Some(store);
+            }
+            Err(error) => state.storage_error = error.into(),
+        }
+        state
+    }
+
+    fn save_workspace(&mut self) {
+        let Some(store) = &self.store else { return };
+        let snapshot = SavedWorkspace::capture(&self.drafts);
+        match store.save(&snapshot) {
+            Ok(()) => {
+                self.saved = Some(snapshot);
+                self.storage_error.clear();
+            }
+            Err(error) => self.storage_error = error.into(),
+        }
+    }
+
+    fn workspace_status(&self) -> &str {
+        if !self.storage_error.is_empty() {
+            &self.storage_error
+        } else if self
+            .saved
+            .as_ref()
+            .is_some_and(|saved| saved.matches(&self.drafts))
+        {
+            "Saved on this device"
+        } else {
+            "Unsaved workspace"
+        }
+    }
+
     fn draft(&self) -> &Draft {
         &self.drafts[self.selected]
     }
@@ -185,10 +239,13 @@ impl State {
     }
 
     fn new_draft(&mut self, tx: &mut Tx) {
-        if self.drafts.len() >= 12 {
+        if self.drafts.len() >= MAX_DRAFTS {
             return;
         }
-        self.drafts.push(Draft::new(self.next_id));
+        let mut draft = Draft::new(self.next_id);
+        draft.collection = TextEdit::new(&self.draft().collection.text);
+        draft.folder = TextEdit::new(&self.draft().folder.text);
+        self.drafts.push(draft);
         self.next_id += 1;
         self.select(self.drafts.len() - 1);
         tx.focus_when_shown("url", true);
@@ -314,7 +371,7 @@ impl State {
     }
 
     fn import(&mut self, tx: &mut Tx) {
-        let report = match postman::read(&self.import_text.text, 12 - self.drafts.len()) {
+        let report = match postman::read(&self.import_text.text, MAX_DRAFTS - self.drafts.len()) {
             Ok(report) => report,
             Err(error) => {
                 self.import_status = error;
@@ -351,6 +408,10 @@ fn shortcut(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
         return false;
     }
+    if event.is_command('s') {
+        state.save_workspace();
+        return true;
+    }
     if event.is_command('n') {
         state.new_draft(tx);
         return true;
@@ -371,7 +432,7 @@ fn main() {
         ..AppSpec::new(
             "Relay Desktop",
             (1260.0, 820.0),
-            State::default,
+            || State::open_workspace(WorkspaceStore::for_current_user()),
             workspace::view,
         )
     });
@@ -578,6 +639,9 @@ mod tests {
                 runtime.frame(0.0);
                 click(&mut runtime, "edit-Parameters");
                 press(&mut runtime, Key::End);
+                assert_focus(&runtime, "edit-Organize");
+                assert_eq!(runtime.state.editor, "Organize");
+                press(&mut runtime, Key::Left);
                 assert_focus(&runtime, "edit-Auth");
                 assert_eq!(runtime.state.editor, "Auth");
                 click(&mut runtime, "view-body");
