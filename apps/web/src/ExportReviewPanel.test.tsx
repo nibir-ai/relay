@@ -39,3 +39,11 @@ it("surfaces omitted bodies and download failure without exposing the original p
  vi.mocked(downloadExport).mockImplementationOnce(()=>{throw Error('private exception');});
  fireEvent.click(screen.getByRole('button',{name:'Download .relay'}));expect(screen.getByRole('alert')).toHaveTextContent('Download failed');expect(screen.getByRole('alert')).not.toHaveTextContent('private exception');
 });
+it.each(["Escape", "Cancel", "Close export review"])("closes the modal before returning focus via %s", action => {
+ const close = vi.fn(() => expect(dialog.open).toBe(false));
+ render(<ExportReviewPanel capture={capture} close={close}/>);
+ const dialog = screen.getByRole("dialog", {name: "Review export"}) as HTMLDialogElement;
+ if (action === "Escape") fireEvent(dialog, new Event("cancel", {cancelable: true}));
+ else fireEvent.click(screen.getByRole("button", {name: action}));
+ expect(close).toHaveBeenCalledOnce();
+});

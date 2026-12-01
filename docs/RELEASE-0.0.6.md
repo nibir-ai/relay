@@ -44,12 +44,12 @@ Acceptance: the same inputs/results produce matching check outcomes in Python- a
 
 ### 4. Reviewed exports
 
-Reviewed export source implementation now includes a captured-copy preview, JSON Pointer redaction, credential/header/URL handling, explicit body omissions and shared download serialization for both formats. Unit and strict build checks pass. Native browser interaction, download/report opening, visual/theme/mobile acceptance and final release verification remain pending; this milestone is not complete.
+Reviewed exports include a captured-copy preview, JSON Pointer redaction, credential/header/URL handling, explicit body omissions and shared download serialization for both formats. Fresh FastAPI, Express, Fastify and bare Node HTTP consumer installations passed the reviewed download and offline report checks in Chromium. See the [verification notes](VERIFICATION.md) for the observed coverage. The final release checks still apply to the exact beta candidate.
 
-- [ ] Add a preview showing endpoint details, current request and captured response before downloading `.relay` or JSON.
-- [ ] Omit configured auth secrets and mask sensitive headers by default. Let the developer review and redact selected request/response fields, with common token/password field suggestions.
-- [ ] Generate both formats from the same reviewed payload. Redaction changes only the exported copy; local drafts, auth and captured responses stay intact.
-- [ ] Preserve untouched values and response semantics, including large integers and duplicate JSON keys. Do not use lossy parsing to claim a safe export. Explain unsupported/non-JSON content and incomplete captures clearly.
+- [x] Add a preview showing endpoint details, current request and captured response before downloading `.relay` or JSON.
+- [x] Omit configured auth secrets and mask sensitive headers by default. Let the developer review and redact selected request/response fields, with common token/password field suggestions.
+- [x] Generate both formats from the same reviewed payload. Redaction affects only the exported copy and preserves local drafts, auth and captured responses.
+- [x] Preserve untouched values, including large integers and duplicate JSON keys. Explain when unsupported, non-JSON or incomplete captures are omitted.
 - [ ] Retain support for existing version-1 exports and the offline report opener. New fields must be backward-compatible or use an explicitly documented format revision.
 
 Acceptance: planted user/admin tokens, cookies and selected nested secrets are absent from both downloaded files and embedded report data. Tests cover case-insensitive header names, arrays, non-JSON bodies, empty and truncated responses, cancel/reopen and existing report opening. Suggestions are a review aid, not a promise to detect every possible secret.

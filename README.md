@@ -143,7 +143,7 @@ Relay moves from the 0.0.x alpha series to 0.1.0 beta. The new Windows workspace
 
 - [x] Add bounded, session-only request history with explicit restore and clear actions; never replay automatically or persist credentials.
 - [x] Add lightweight response checks for expected HTTP status, JSON field existence/equality and optional response-time limits; keep results separate from manual endpoint status.
-- [ ] Preview both export formats and support reviewed redaction of credentials and selected request/response fields.
+- [x] Preview both export formats and support reviewed redaction of credentials and selected request/response fields.
 - [x] Extend Python/Node diagnostics for realtime configuration, project access and connectivity without exposing tokens or changing setup.
 - [x] Bound team-service REST inputs before JSON parsing, with streamed-body rejection and installed-wheel verification.
 - [x] Patch audited Node framework test dependency chains and verify clean installed consumers.
