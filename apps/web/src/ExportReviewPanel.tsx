@@ -16,13 +16,17 @@ export default function ExportReviewPanel({ capture, close }: { capture: ExportC
   const [includeOpaque, setIncludeOpaque] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   useEffect(() => { const node = dialog.current; node?.showModal(); return () => node?.close(); }, []);
+  function dismiss() {
+    dialog.current?.close();
+    close();
+  }
   const pointers = (text: string) => text.split("\n").map(p => p.trim()).filter(Boolean);
   const pathsInvalid = [requestPaths, responsePaths].some(text => pointers(text).some(p => !p.startsWith("/") || /~(?:[^01]|$)/.test(p)) || pointers(text).length > 256);
   const reviewed = useMemo(() => reviewExport(capture.value, { secrets: capture.secrets, requestPointers: pointers(requestPaths), responsePointers: pointers(responsePaths), requestSuggestions: maskSuggested, responseSuggestions: maskSuggested, omitRequestBody, omitResponseBody, includeOpaque }), [capture, requestPaths, responsePaths, maskSuggested, omitRequestBody, omitResponseBody, includeOpaque]);
   const value = reviewed.value;
   const body = (text: string | null | undefined) => text === null || text === undefined ? "No body" : text || "Empty body";
-  return <dialog ref={dialog} className="export-review" aria-labelledby={title} onCancel={event => { event.preventDefault(); close(); }}>
-    <div className="export-review-heading"><h2 id={title}>Review export</h2><button type="button" className="icon-button" aria-label="Close export review" onClick={close}><X size={18}/></button></div>
+  return <dialog ref={dialog} className="export-review" aria-labelledby={title} onCancel={event => { event.preventDefault(); dismiss(); }}>
+    <div className="export-review-heading"><h2 id={title}>Review export</h2><button type="button" className="icon-button" aria-label="Close export review" onClick={dismiss}><X size={18}/></button></div>
     <p>This is a captured copy. Changes here affect only the downloaded file. Review custom private fields before sharing.</p>
     <div className="export-review-settings">
       <label>File format<select value={format} onChange={e => setFormat(e.target.value as "json" | "relay")}><option value="relay">Relay (.relay)</option><option value="json">JSON (.json)</option></select></label>
@@ -49,6 +53,6 @@ export default function ExportReviewPanel({ capture, close }: { capture: ExportC
       <details><summary>Complete reviewed data</summary><pre tabIndex={0} aria-label="Complete reviewed data">{JSON.stringify(value,null,2)}</pre></details>
     </>}
     {downloadError && <p role="alert" className="export-review-error">{downloadError}</p>}
-    <div className="export-review-actions"><button type="button" className="secondary-button" onClick={close}>Cancel</button><button type="button" className="execute-button" disabled={!value || pathsInvalid} onClick={() => { if(!value || pathsInvalid) return; try { downloadExport(exportFilename(value.endpoint,format), value, format); setDownloadError(""); } catch { setDownloadError("Download failed. Try again or copy the reviewed data manually."); } }}><Download size={15}/>Download {format === "relay" ? ".relay" : "JSON"}</button></div>
+    <div className="export-review-actions"><button type="button" className="secondary-button" onClick={dismiss}>Cancel</button><button type="button" className="execute-button" disabled={!value || pathsInvalid} onClick={() => { if(!value || pathsInvalid) return; try { downloadExport(exportFilename(value.endpoint,format), value, format); setDownloadError(""); } catch { setDownloadError("Download failed. Try again or copy the reviewed data manually."); } }}><Download size={15}/>Download {format === "relay" ? ".relay" : "JSON"}</button></div>
   </dialog>;
 }
