@@ -28,6 +28,10 @@ The locked Rust build and release build passed on Windows x64. Six tests exercis
 
 The Windows distribution and backend packages still require the [0.1.0 release checks](RELEASE-0.1.0.md).
 
+## Windows packaging dependency audit
+
+The desktop build lockfile resolves `cross-spawn` 7.1.2 within the packager's existing dependency range. The full pnpm audit reported zero known advisories after the update. A frozen installation, 13 desktop tests, the Windows x64 package build and four tests against the extracted archive all passed. Archive inspection confirmed that the build dependency is absent from the distributed app.
+
 ## Desktop archive dependency audit: 27 November 2026
 
 The lockfile now resolves `@electron/asar` 4.3.4 within the existing packager's supported range. Its upstream dependency ranges select patched `glob` 14.0.6 and `minimatch` 11.0.9, addressing GHSA-3g3m-2fjr-6pw4 and GHSA-g3hv-75wg-m249 without overrides. These dependencies belong to desktop packaging and are excluded from the distributed app.
