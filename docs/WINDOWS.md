@@ -10,9 +10,13 @@ The first supported target is Windows x64. ARM64 and other operating systems req
 
 ## Architecture
 
-The native beta lives in `apps/desktop-native`. It uses Rust with Rune for rendering, input and native accessibility, and places the HTTP client in a background task. There is no browser renderer or IPC bridge in this beta workspace. Responses display as selectable text. The transport validates certificates with the platform TLS stack, caps capture at 2 MiB and returns redirect responses directly. The native beta keeps credentials and drafts in memory. Use Copy only when you intend to share the selected response view.
+The native beta lives in `apps/desktop-native`. It uses Rust with Rune for rendering, input and native accessibility, and places the HTTP client in a background task. There is no browser renderer or IPC bridge in this beta workspace. Responses display as selectable text. The transport validates certificates with the platform TLS stack, caps capture at 2 MiB and returns redirect responses directly. The Auth tab keeps credentials in memory. Use Copy only when you intend to share the selected response view.
 
-In the native beta, paste a Postman Collection v2 export through **Import Postman** to open its supported method and literal URL pairs in tabs. The import drops URL queries, fragments and request credentials, and skips unresolved URLs. Review the draft before sending. Collections on disk, credential storage, reviewed exports and installer checks are still on the roadmap below.
+In the native beta, paste a Postman Collection v2 export through **Import Postman** to open its supported method and literal URL pairs in tabs. The import drops URL queries, fragments and request credentials, and skips unresolved URLs. Review the draft before sending. Remembered auth profiles, reviewed exports and installer checks are still on the roadmap below.
+
+In **Organize**, use the same collection and folder names on drafts you want grouped. A new draft starts in the current draft’s group. **Save workspace** or Ctrl+S explicitly saves up to twelve drafts. The sidebar shows whether edits have been saved. Relay restores drafts on launch and waits for you to send them.
+
+Relay encrypts the saved workspace with Windows Data Protection for the current Windows user. It stores the file under the user’s local application data folder in `Relay/Desktop`. URLs, parameters, headers and bodies are included in the encrypted save, so consider any credentials typed directly into those fields before saving. Auth tab credentials, responses and recent results stay in memory. An unreadable workspace opens a session without saving, preserving the existing file. Only one window can write to a workspace at a time.
 
 Build on Windows x64 with the Visual Studio C++ tools and the pinned Rust toolchain:
 

@@ -10,6 +10,10 @@ Escape, Cancel and Close now restore focus to Export after the review dialog clo
 
 Chromium exercised fresh wheel and npm tarball installs in FastAPI, Express, Fastify and bare Node HTTP. Each consumer discovered endpoints, sent separate user and admin credentials, checked a captured response and downloaded both reviewed formats. The downloads excluded fixture credentials, cookies and selected JSON fields while retaining an exact large integer and both duplicate keys. Each installed report preparer preserved the downloaded HTML bytes. The prepared report rendered in an offline browser context and its embedded data matched the JSON export. All four consumers also passed response-tab and export keyboard checks, history restore and the per-endpoint limit, and five-theme checks at 320 and 390 pixels without horizontal overflow. These checks used development archives. The versioned 0.1.0 artifacts still require a final acceptance run.
 
+## Native Windows saved workspace
+
+All 19 locked Rust tests passed on Windows x64. The storage tests cover grouped drafts, ordered query rows, encrypted contents, Auth tab credentials being excluded, single-writer locking, atomic replacement, the save limit, and preserving files with damage or an unsupported schema. The debug and optimized Windows executables built successfully. The development window saved a grouped request and sent a real loopback request. The unpacked optimized executable launched and showed a restored draft with its saved URL and no prior response. Interactive sending and saving in the unpacked build remain open, as do backup recovery, schema migration and installer checks.
+
 ## Native Windows request state
 
 The Auth tab shows the selected mode without exposing the credential value. While a request is running, other drafts offer a way back to the active draft. Its Send and Cancel action stays in the same position.

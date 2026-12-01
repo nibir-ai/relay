@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use rune::color::hex;
 use rune::{
     Color, Cx, El, Icon, ScrollSpec, Span, TextEdit, TextStyle, col, el, icon, row, text,
@@ -406,6 +408,40 @@ fn auth(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
         ))
 }
 
+fn organize(state: &State, p: &Palette) -> El {
+    let draft = state.draft();
+    let names = row()
+        .w_full()
+        .gap(8.0)
+        .child(
+            field(
+                "collection-name",
+                &draft.collection,
+                "Collection name",
+                "Collection name",
+                p,
+            )
+            .on_edit(|s: &mut State| &mut s.draft_mut().collection),
+        )
+        .child(
+            field(
+                "folder-name",
+                &draft.folder,
+                "Folder name",
+                "Folder name (optional)",
+                p,
+            )
+            .on_edit(|s: &mut State| &mut s.draft_mut().folder),
+        );
+    col().w_full().padding(10.0).gap(7.0).child(names).child(
+        caption(
+            "Drafts with the same names appear together in the request list.",
+            p,
+        )
+        .wrap(),
+    )
+}
+
 fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
     let d = state.draft();
     let method = select("method", "HTTP method", METHODS, &d.method, 86.0, state)
@@ -443,6 +479,7 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
             editor_text("Request body", &d.body, "Enter a request body", 82.0, p)
                 .on_edit(|s: &mut State| &mut s.draft_mut().body),
         ),
+        "Organize" => organize(state, p),
         _ => auth(state, p, kit, layers),
     };
     col()
@@ -703,7 +740,7 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
 }
 
 fn sidebar(state: &State, p: &Palette) -> El {
-    let drafts = state.drafts.iter().enumerate().map(|(index, draft)| {
+    let request_row = |(index, draft): (usize, &crate::Draft)| {
         let title = draft.title();
         let current = index == state.selected && !state.import_open;
         row()
@@ -749,7 +786,39 @@ fn sidebar(state: &State, p: &Palette) -> El {
                     .truncate(),
             )
             .on_press(move |s: &mut State| s.select(index))
-    });
+    };
+    let mut grouped = BTreeMap::<(&str, &str), Vec<_>>::new();
+    for (index, draft) in state.drafts.iter().enumerate() {
+        grouped
+            .entry((draft.collection.text.trim(), draft.folder.text.trim()))
+            .or_default()
+            .push((index, draft));
+    }
+    let show_groups = grouped
+        .keys()
+        .any(|(collection, folder)| !collection.is_empty() || !folder.is_empty());
+    let drafts = grouped
+        .into_iter()
+        .flat_map(|((collection, folder), group)| {
+            let heading = if show_groups {
+                let collection = if collection.is_empty() {
+                    "Ungrouped"
+                } else {
+                    collection
+                };
+                let name = if folder.is_empty() {
+                    collection.to_owned()
+                } else {
+                    format!("{collection} / {folder}")
+                };
+                Some(caption(name, p).px(7.0).truncate())
+            } else {
+                None
+            };
+            heading
+                .into_iter()
+                .chain(group.into_iter().map(request_row))
+        });
     let history = state.history.iter().map(|entry| {
         row()
             .items_center()
@@ -821,7 +890,17 @@ fn sidebar(state: &State, p: &Palette) -> El {
         } else {
             recent.children(history)
         })
-        .child(caption("Session only", p))
+        .child(if state.store.is_some() {
+            col()
+                .gap(4.0)
+                .child(
+                    button("save-workspace", "Save workspace", None, false, p)
+                        .on_press(State::save_workspace),
+                )
+                .child(caption(state.workspace_status(), p).wrap())
+        } else {
+            caption(state.workspace_status(), p).wrap()
+        })
 }
 
 fn import_view(state: &State, p: &Palette) -> El {
