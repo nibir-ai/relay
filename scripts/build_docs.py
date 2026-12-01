@@ -177,42 +177,43 @@ def build():
         description = f"{name}: Relay's source documentation for local API testing, backend integration and team workflows."
         body = '<p class="breadcrumb"><a href="/guides/">All guides</a> / Reference</p>' + render(text, source, slug)
         pages.append((slug, name + ' | Relay Documentation', description, body))
-    library = '<h1>Relay documentation</h1><p>Setup, practical API testing and reference guides, built from the maintained repository documentation. Sections labeled 0.0.6 development describe unreleased work.</p><ul class="library">'
+    library = '<h1>Relay documentation</h1><p>Setup, practical API testing and reference guides. Sections marked as development describe upcoming work on the backend or Windows release track.</p><ul class="library">'
     library += ''.join(f'<li><a href="{route(slug)}">{escape(name)}</a></li>' for slug, name in guides) + '</ul>'
     pages.append(('guides', 'Relay Documentation — FastAPI, Node & API Testing', 'Install Relay on FastAPI, Express or Fastify. Browse API testing, authentication, export, troubleshooting and team collaboration guides.', library))
     search_sections = []
     for slug, title, description, body in pages:
         target = OUT / slug / 'index.html'
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(frame(slug, title, description, body), encoding='utf-8')
+        target.write_text(frame(slug, title, description, body), encoding='utf-8', newline='\n')
         indexer = SearchSections(title.split(' | ')[0], route(slug))
         indexer.feed(body)
         indexer.flush()
         search_sections.extend(indexer.sections)
-    (assets / 'search-index.json').write_text(json.dumps(search_sections, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    (assets / 'search-index.json').write_text(json.dumps(search_sections, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
     root = ET.Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     for slug, *_ in pages:
         ET.SubElement(ET.SubElement(root, 'url'), 'loc').text = BASE + route(slug)
-    ET.ElementTree(root).write(OUT / 'sitemap.xml', encoding='utf-8', xml_declaration=True)
-    (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n', encoding='utf-8')
+    with (OUT / 'sitemap.xml').open('w', encoding='utf-8', newline='\n') as sitemap:
+        ET.ElementTree(root).write(sitemap, encoding='unicode', xml_declaration=True)
+    (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n', encoding='utf-8', newline='\n')
     verification = ROOT / '.wrangler' / 'indexnow.json'
     if verification.exists():
         config = json.loads(verification.read_text(encoding='utf-8'))
         assert config['host'] == urlsplit(BASE).netloc
         assert re.fullmatch(r'[a-f0-9]{32}', config['key']), 'Invalid IndexNow verification token'
         (OUT / (config['key'] + '.txt')).write_text(config['key'], encoding='utf-8')
-    (OUT / '404.html').write_text(frame('404', 'Page not found | Relay', 'Find Relay API testing documentation.', '<h1>Page not found</h1><p><a href="/guides/">Find a guide</a> or <a href="/">start with Relay</a>.</p>').replace('index,follow,max-image-preview:large', 'noindex,follow'), encoding='utf-8')
+    (OUT / '404.html').write_text(frame('404', 'Page not found | Relay', 'Find Relay API testing documentation.', '<h1>Page not found</h1><p><a href="/guides/">Find a guide</a> or <a href="/">start with Relay</a>.</p>').replace('index,follow,max-image-preview:large', 'noindex,follow'), encoding='utf-8', newline='\n')
     (OUT / '.nojekyll').touch()
     headers = '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
-    for file in (ROOT / '.wrangler' / 'google-verification').glob('google*.html'):
+    for file in sorted((ROOT / '.wrangler' / 'google-verification').glob('google*.html')):
         assert re.fullmatch(r'google[a-f0-9]{16}\.html', file.name), 'Unexpected Google verification filename'
         assert file.read_text(encoding='utf-8').strip() == f'google-site-verification: {file.name}'
         shutil.copy2(file, OUT / file.name)
         headers += f'/{file.name}\n  X-Robots-Tag: noindex\n'
-    for image in assets.glob('*.png'):
+    for image in sorted(assets.glob('*.png')):
         if image.read_bytes().startswith(b'\xff\xd8'):
             headers += f'/assets/{image.name}\n  Content-Type: image/jpeg\n'
-    (OUT / '_headers').write_text(headers, encoding='utf-8')
+    (OUT / '_headers').write_text(headers, encoding='utf-8', newline='\n')
     print(f'Built {len(pages)} indexable pages in dist/docs')
 
 

@@ -10,6 +10,12 @@ ROOT = Path(__file__).resolve().parents[1] / 'dist' / 'docs'
 BASE = 'https://relay-backend.pages.dev'
 
 
+def read_generated(path):
+    contents = path.read_bytes()
+    assert b'\r' not in contents, (path.relative_to(ROOT), 'Generated text must use LF line endings')
+    return contents.decode('utf-8')
+
+
 class Document(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -47,10 +53,10 @@ documents = {}
 titles = set()
 for file in ROOT.rglob('*.html'):
     doc = Document()
-    source = file.read_text(encoding='utf-8')
     if file.parent == ROOT and re.fullmatch(r'google[a-f0-9]{16}\.html', file.name):
-        assert source.strip() == f'google-site-verification: {file.name}', 'Incorrect Google ownership file'
+        assert file.read_text(encoding='utf-8').strip() == f'google-site-verification: {file.name}', 'Incorrect Google ownership file'
         continue
+    source = read_generated(file)
     doc.feed(source)
     assert doc.h1 == 1, (file, 'Expected exactly one H1', doc.h1)
     assert len(doc.canonicals) == 1 and doc.canonicals[0].startswith(BASE + '/'), file
@@ -74,12 +80,13 @@ for file, doc in documents.items():
         if parsed.fragment and target.resolve() in documents:
             assert unquote(parsed.fragment) in documents[target.resolve()].ids, (file, 'Missing fragment', link)
 
-tree = ET.parse(ROOT / 'sitemap.xml')
+tree = ET.fromstring(read_generated(ROOT / 'sitemap.xml'))
 urls = [el.text for el in tree.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
 expected = {d.canonicals[0] for f, d in documents.items() if f.name != '404.html'}
 assert set(urls) == expected and len(urls) == len(expected), 'Sitemap must cover exactly the indexable pages'
-assert 'Sitemap: ' + BASE + '/sitemap.xml' in (ROOT / 'robots.txt').read_text()
-sections = json.loads((ROOT / 'assets/search-index.json').read_text(encoding='utf-8'))
+assert 'Sitemap: ' + BASE + '/sitemap.xml' in read_generated(ROOT / 'robots.txt')
+read_generated(ROOT / '_headers')
+sections = json.loads(read_generated(ROOT / 'assets/search-index.json'))
 assert 0 < len(sections) <= 5000
 assert (ROOT / 'assets/search-index.json').stat().st_size < 1024 * 1024, 'Keep search bounded'
 indexed_pages = set()
