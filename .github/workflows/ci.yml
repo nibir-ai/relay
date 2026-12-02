@@ -24,6 +24,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: python -m pip install build twine -e "./apps/agent[realtime,test]" -e "./apps/team-service[test]"
       - run: pnpm --dir apps/web test
+      - name: Read the backend version
+        id: version
+        run: |
+          python - <<'PY'
+          import json, os, tomllib
+          from pathlib import Path
+
+          python_version = tomllib.loads(Path("apps/agent/pyproject.toml").read_text())["project"]["version"]
+          node_version = json.loads(Path("packages/node/package.json").read_text())["version"]
+          if python_version != node_version:
+              raise SystemExit("The Python and Node package versions differ.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"version={python_version}", file=output)
+          PY
       - run: python scripts/package.py
       - run: python -m pytest apps/agent/tests -q
       - run: python -m pytest apps/team-service/tests -q
@@ -32,7 +46,7 @@ jobs:
       - run: python -m venv .team-consumer
       - run: .team-consumer/bin/python -m pip install dist/team-service/*.whl
       - run: .team-consumer/bin/python scripts/verify_team_service.py
-      - run: .team-consumer/bin/python -m pip install "dist/relay_backend-0.0.5-py3-none-any.whl[realtime]"
+      - run: .team-consumer/bin/python -m pip install "dist/relay_backend-${{ steps.version.outputs.version }}-py3-none-any.whl[realtime]"
       - run: node scripts/package_node.cjs
       - run: .team-consumer/bin/python scripts/verify_realtime_integrations.py --require-installed
       - run: python scripts/verify_upgrades.py
@@ -46,6 +60,16 @@ jobs:
           RELAY_TEAM_PYTHON: ${{ github.workspace }}/.team-consumer/bin/python
       - run: python scripts/verify_package.py
       - run: python scripts/verify_clean_install.py
+      - run: python scripts/verify_clean_install.py --source-distribution
+        if: matrix.python == '3.12'
       - run: python scripts/verify_clean_install.py --minimum-dependencies
         if: matrix.python == '3.11'
-      - run: python -m twine check dist/relay_backend-0.0.5*
+      - run: python -m twine check dist/relay_backend-*
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: python-distributions
+          path: |
+            dist/relay_backend-${{ steps.version.outputs.version }}-py3-none-any.whl
+            dist/relay_backend-${{ steps.version.outputs.version }}.tar.gz
+          if-no-files-found: error

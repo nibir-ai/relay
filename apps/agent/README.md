@@ -6,6 +6,8 @@ An offline API testing interface for your FastAPI application. Install one Pytho
 
 [Documentation](https://relay-backend.pages.dev/) · [Swagger UI alternative](https://relay-backend.pages.dev/swagger-ui-alternative/) · [Free Postman alternative for local APIs](https://relay-backend.pages.dev/postman-alternative/)
 
+The 0.1.0 backend beta adds session request history, response checks, and reviewed JSON and offline .relay downloads. Request history stays in the current browser tab. Review each export before sharing.
+
 ## Install
 
 ![Install Relay, mount it on FastAPI, then open /relay on the backend's existing port.](https://raw.githubusercontent.com/nibir-ai/relay/v0.0.5/docs/assets/fastapi-quickstart.png)

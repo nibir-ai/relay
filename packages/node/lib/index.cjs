@@ -8,7 +8,7 @@ const { request, execute } = require('./runner.cjs');
 const { findProject, GitStatuses, StatusSync } = require('./git.cjs');
 const { Workspace } = require('./workspace.cjs');
 const {configuration:teamConfiguration,RealtimeSync,sourceKey} = require('./realtime.cjs');
-const VERSION = '0.0.5';
+const {version: VERSION} = require('../package.json');
 const STATIC = path.resolve(__dirname,'../static');
 const escape = text => String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 

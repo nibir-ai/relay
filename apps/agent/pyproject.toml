@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "relay-backend"
-version = "0.0.5"
+version = "0.1.0"
 description = "A local API testing interface with native FastAPI integration, endpoint status tracking, and Git attribution."
 readme = "README.md"
 license = "Apache-2.0"
@@ -12,7 +12,7 @@ license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 authors = [{name = "Relay contributors"}]
 keywords = ["fastapi", "openapi", "api-testing", "backend-testing", "rest-api", "api-client", "swagger-ui-alternative", "postman-alternative", "offline-api-client", "developer-tools"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Framework :: FastAPI",
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",

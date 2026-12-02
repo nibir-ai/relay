@@ -1,46 +1,31 @@
-name: Publish Node package
+name: Publish Relay to npm
 on:
   push:
-    tags: ['npm-v*']
+    tags: [npm-v0.1.0]
+
 permissions:
   contents: read
+
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.25.0
-      - run: pnpm install --frozen-lockfile
-      - name: Check release version
-        run: node -e "if(process.env.GITHUB_REF_NAME !== 'npm-v'+require('./packages/node/package.json').version) process.exit(1)"
-      - run: pnpm --dir apps/web test
-      - run: node scripts/package_node.cjs
-      - run: pnpm --dir packages/node test
-      - run: pnpm --dir packages/node check:types
-      - run: node scripts/verify_node_package.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: node-distribution
-          path: dist/relay-backend-*.tgz
   publish:
-    needs: verify
     runs-on: ubuntu-latest
     environment: npm
     permissions:
-      id-token: write
       contents: read
+      id-token: write
     steps:
+      - name: Verify the accepted release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.1.0" --jq .sha)
+          test "$release_sha" = "$GITHUB_SHA"
+          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir dist --pattern relay-backend-0.1.0.tgz --pattern SHA256SUMS
+          cd dist
+          grep -E '  relay-backend-0[.]1[.]0[.]tgz$' SHA256SUMS | sha256sum --check --strict
+          rm SHA256SUMS
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install -g npm@11
-      - uses: actions/download-artifact@v4
-        with:
-          name: node-distribution
-          path: dist
-      - run: npm publish ./dist/relay-backend-*.tgz --access public --provenance
+      - run: npm install --global npm@11
+      - run: npm publish ./dist/relay-backend-0.1.0.tgz --access public --provenance

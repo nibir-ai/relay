@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import __version__
 from .executor import send
 from .openapi import SpecError, normalize
 from .security import MAX_REQUEST, MAX_RESPONSE, Settings, safe_headers, validate_path
@@ -134,7 +135,7 @@ def create_app(settings: Settings | None = None, transport=None, static_dir: Pat
 
     @app.get("/__relay/health")
     def health(request: Request):
-        return {"status": "ok", "mode": "local", "version": "0.0.5", "csrf_token": token,
+        return {"status": "ok", "mode": "local", "version": __version__, "csrf_token": token,
                 "base_url": target_base(request), "spec_url": target_base(request) + (native_host.openapi_url or "") if native_host else settings.target(settings.spec_path)}
 
     @app.post("/__relay/sources/inspect")
@@ -270,7 +271,7 @@ def create_app(settings: Settings | None = None, transport=None, static_dir: Pat
             if native_host:
                 html = html.replace("<title>Relay</title>", f"<title>Relay - {escape(native_host.title)}</title>")
             # Version every non-hashed favicon URL so upgrades refresh it on every device.
-            html = html.replace("relay-mark.svg?v=2", "relay-mark.svg?v=0.0.5")
+            html = html.replace("relay-mark.svg?v=2", f"relay-mark.svg?v={__version__}")
             html = html.replace("<head>", f'<head><base href="{escape(base + "/", quote=True)}">', 1)
             return HTMLResponse(html)
         if not native_host:
