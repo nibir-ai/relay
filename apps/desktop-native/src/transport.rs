@@ -2,7 +2,7 @@ use reqwest::{Client, Method, Url, header};
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
 
-const BODY_LIMIT: usize = 2 * 1024 * 1024;
+pub const BODY_LIMIT: usize = 2 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(30);
 pub const METHODS: &[&str] = &["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
@@ -71,7 +71,10 @@ fn pair_bytes(rows: &[(String, String)]) -> usize {
         .sum()
 }
 
-fn request_url(raw: &str, query: &[(String, String)]) -> Result<Url, String> {
+pub fn request_url(raw: &str, query: &[(String, String)]) -> Result<Url, String> {
+    if raw.len().saturating_add(pair_bytes(query)) > 8192 {
+        return Err("Use a URL under 8 KiB.".into());
+    }
     let mut url = Url::parse(raw.trim()).map_err(|_| "Enter a complete HTTP or HTTPS URL.")?;
     if !matches!(url.scheme(), "http" | "https") || url.host().is_none() {
         return Err("Only HTTP and HTTPS URLs are supported.".into());
@@ -112,10 +115,8 @@ async fn send(request: Request) -> Result<Response, String> {
     if !METHODS.contains(&request.method.as_str()) {
         return Err("Choose a supported HTTP method.".into());
     }
-    if request.body.len() > BODY_LIMIT
-        || request.url.len().saturating_add(pair_bytes(&request.query)) > 8192
-    {
-        return Err("Use a URL under 8 KiB and a body under 2 MiB.".into());
+    if request.body.len() > BODY_LIMIT {
+        return Err("Use a body under 2 MiB.".into());
     }
     let url = request_url(&request.url, &request.query)?;
     let mut headers = request_headers(&request.headers)?;
