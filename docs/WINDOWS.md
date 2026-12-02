@@ -64,7 +64,7 @@ Boundary regression coverage on 3 November 2026: four instrumented tests check t
 
 ### M2: local workspaces and credentials
 
-- [ ] Save named collections, folders and request drafts locally with explicit save state and atomic writes.
+- [x] Save named collections, folders and request drafts locally with explicit save state and atomic writes.
 - [ ] Add environments and variable resolution with a visible final URL/request preview, unresolved-variable errors and project isolation.
 - [ ] Add separate user/admin auth profiles, API keys and Basic auth. Encrypt remembered credentials through Windows-backed storage; fail closed when secure storage is unavailable.
 - [ ] Keep secrets out of ordinary workspace files, search indexes, logs and history. Make remembering a credential explicit and provide clear/remove actions.
