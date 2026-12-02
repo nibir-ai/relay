@@ -12,7 +12,7 @@ Chromium exercised fresh wheel and npm tarball installs in FastAPI, Express, Fas
 
 ## Native Windows saved workspace
 
-All 19 locked Rust tests passed on Windows x64. The storage tests cover grouped drafts, ordered query rows, encrypted contents, Auth tab credentials being excluded, single-writer locking, atomic replacement, the save limit, and preserving files with damage or an unsupported schema. The debug and optimized Windows executables built successfully. The development window saved a grouped request and sent a real loopback request. The unpacked optimized executable launched and showed a restored draft with its saved URL and no prior response. Interactive sending and saving in the unpacked build remain open, as do backup recovery, schema migration and installer checks.
+All 19 locked Rust tests passed on Windows x64. The storage tests cover grouped drafts, ordered query rows, encrypted contents, Auth tab credentials being excluded, single-writer locking, atomic replacement, the save limit, and preserving files with damage or an unsupported schema. The debug and optimized Windows executables built successfully. The development window saved a grouped request and sent a real loopback request. On 2 December 2026, the unpacked optimized Windows x64 app restored the development workspace in a fresh test profile, including the collection, folder and saved URL. Ctrl+Enter sent the restored request and returned HTTP 200 with the expected JSON. Editing the draft showed the unsaved state. Ctrl+S replaced the encrypted workspace file, and relaunch restored the edit without restoring the response. Backup recovery, schema migration and installer checks remain open.
 
 ## Native Windows request state
 
