@@ -7,7 +7,11 @@ use rune::{
 };
 use rune_kit::{Kit, PaletteFocus, PaletteSeed, Select, SelectAppearance};
 
-use crate::{AUTH, EDITORS, Pair, ResponseView, State, THEMES, transport::METHODS};
+use crate::{
+    AUTH, EDITORS, Pair, ResponseView, State, THEMES,
+    environments::{MAX_VARIABLES, NONE, Variable},
+    transport::{self, METHODS},
+};
 
 const LABEL: TextStyle = TextStyle::new(12.0, 550.0);
 const SMALL: TextStyle = TextStyle::new(11.0, 500.0);
@@ -408,7 +412,39 @@ fn auth(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
         ))
 }
 
-fn organize(state: &State, p: &Palette) -> El {
+fn environment_select(state: &State, kit: &Kit, layers: &mut Vec<El>) -> El {
+    let draft = state.draft();
+    let collection = draft.collection.text.trim();
+    let options = std::iter::once(NONE)
+        .chain(
+            state
+                .environments
+                .iter()
+                .filter(|env| env.selection.collection == collection)
+                .map(|env| env.selection.name.as_str()),
+        )
+        .collect::<Vec<_>>();
+    let current = if let Some(index) = state.environment_index() {
+        state.environments[index].selection.name.as_str()
+    } else if draft.environment.is_some() {
+        "Choose environment"
+    } else {
+        NONE
+    };
+    select(
+        "environment",
+        "Request environment",
+        &options,
+        current,
+        154.0,
+        state,
+    )
+    .on_choose(|s: &mut State, name, _| s.choose_environment(name))
+    .build(kit, layers)
+    .press_on_return()
+}
+
+fn organize(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
     let draft = state.draft();
     let names = row()
         .w_full()
@@ -433,13 +469,259 @@ fn organize(state: &State, p: &Palette) -> El {
             )
             .on_edit(|s: &mut State| &mut s.draft_mut().folder),
         );
-    col().w_full().padding(10.0).gap(7.0).child(names).child(
-        caption(
-            "Drafts with the same names appear together in the request list.",
-            p,
+    let group = col().w_full().padding(10.0).gap(7.0).child(names);
+    if draft.collection.text.trim().is_empty() {
+        group.child(caption("Name a collection to use environments.", p).wrap())
+    } else {
+        group.child(
+            row()
+                .gap(8.0)
+                .items_center()
+                .child(environment_select(state, kit, layers))
+                .child(
+                    button("manage-environments", "Manage environments", None, false, p)
+                        .on_press_tx(State::open_environments),
+                ),
         )
-        .wrap(),
-    )
+    }
+}
+
+fn environments_view(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
+    let mut editor = col()
+        .w_full()
+        .gap(9.0)
+        .child(
+            row()
+                .items_center()
+                .justify_between()
+                .gap(8.0)
+                .child(text("Environments").font(TITLE).color(p.text))
+                .child(
+                    button("close-environments", "Back to request", None, false, p)
+                        .on_press_tx(State::close_environments),
+                ),
+        )
+        .child(
+            caption(
+                format!("Collection: {}", state.draft().collection.text.trim()),
+                p,
+            )
+            .truncate(),
+        )
+        .child(
+            row()
+                .w_full()
+                .gap(8.0)
+                .items_center()
+                .child(
+                    field(
+                        "new-environment-name",
+                        &state.environment_name,
+                        "New environment name",
+                        "New environment name",
+                        p,
+                    )
+                    .on_edit(|s: &mut State| &mut s.environment_name),
+                )
+                .child(
+                    button("create-environment", "Create", Some(&PLUS), true, p)
+                        .on_press_tx(State::create_environment),
+                ),
+        )
+        .child(
+            row()
+                .items_center()
+                .gap(8.0)
+                .child(environment_select(state, kit, layers)),
+        );
+    if !state.environment_status.is_empty() {
+        editor = editor.child(
+            text(&state.environment_status)
+                .font(LABEL)
+                .color(p.danger)
+                .wrap(),
+        );
+    }
+    let Some(index) = state.environment_index() else {
+        return editor.child(caption("Select an environment to edit its variables.", p).wrap());
+    };
+    if state.confirm_environment_removal {
+        editor = editor
+            .child(caption(
+                "Remove this environment and clear it from its requests?",
+                p,
+            ))
+            .child(
+                row()
+                    .gap(8.0)
+                    .child(
+                        button(
+                            "confirm-remove-environment",
+                            "Confirm removal",
+                            None,
+                            false,
+                            p,
+                        )
+                        .on_press_tx(State::remove_environment),
+                    )
+                    .child(
+                        button("cancel-remove-environment", "Cancel", None, false, p).on_press_tx(
+                            |s: &mut State, tx| {
+                                s.confirm_environment_removal = false;
+                                tx.focus_when_shown("remove-environment", true);
+                            },
+                        ),
+                    ),
+            );
+        return editor;
+    }
+    editor = editor.child(
+        button("remove-environment", "Remove environment", None, false, p).on_press_tx(
+            |s: &mut State, tx| {
+                s.confirm_environment_removal = true;
+                tx.focus_when_shown("cancel-remove-environment", true);
+            },
+        ),
+    );
+    let env = &state.environments[index];
+    let variables = env.variables.iter().enumerate().map(|(i, variable)| {
+        let value = field(
+            format!("variable-value-{i}"),
+            &variable.value,
+            &format!("Variable {} value", i + 1),
+            "Value",
+            p,
+        );
+        let value = if variable.private {
+            value.secure()
+        } else {
+            value
+        };
+        row()
+            .w_full()
+            .gap(6.0)
+            .items_center()
+            .child(
+                field(
+                    format!("variable-name-{i}"),
+                    &variable.name,
+                    &format!("Variable {} name", i + 1),
+                    "Name",
+                    p,
+                )
+                .on_edit(move |s: &mut State| &mut s.environments[index].variables[i].name),
+            )
+            .child(
+                value.on_edit(move |s: &mut State| &mut s.environments[index].variables[i].value),
+            )
+            .child(
+                button(
+                    &format!("variable-privacy-{i}"),
+                    if variable.private {
+                        "Private"
+                    } else {
+                        "Public"
+                    },
+                    None,
+                    false,
+                    p,
+                )
+                .label(if variable.private {
+                    "Private value. Switch to public and clear value"
+                } else {
+                    "Public value. Switch to private and clear value"
+                })
+                .on_press(move |s: &mut State| {
+                    let variable = &mut s.environments[index].variables[i];
+                    variable.private = !variable.private;
+                    variable.value = if variable.private {
+                        TextEdit::new("").secure()
+                    } else {
+                        TextEdit::new("")
+                    };
+                }),
+            )
+            .child(
+                close_button(
+                    format!("remove-variable-{i}"),
+                    &format!("Remove variable {}", i + 1),
+                    p,
+                )
+                .on_press_tx(move |s: &mut State, tx| {
+                    s.environments[index].variables.remove(i);
+                    tx.focus("add-variable", true);
+                }),
+            )
+    });
+    editor = editor
+        .child(
+            caption(
+                "Private values stay in this session. Switching privacy clears the value.",
+                p,
+            )
+            .wrap(),
+        )
+        .child(
+            col()
+                .key("environment-variables")
+                .w_full()
+                .gap(5.0)
+                .max_h(195.0)
+                .shrink()
+                .scroll(SCROLL)
+                .children(variables),
+        );
+    if env.variables.len() < MAX_VARIABLES {
+        editor = editor.child(
+            button("add-variable", "Add variable", Some(&PLUS), false, p).on_press_tx(
+                move |s: &mut State, tx| {
+                    let rows = &mut s.environments[index].variables;
+                    let key = format!("variable-name-{}", rows.len());
+                    rows.push(Variable::new());
+                    tx.scroll_into_view(key.clone());
+                    tx.focus_when_shown(key, true);
+                },
+            ),
+        );
+    }
+    editor
+}
+
+fn request_preview(state: &State, p: &Palette) -> El {
+    let result = state
+        .draft()
+        .prepare(&state.environments)
+        .and_then(|(request, private_url)| {
+            let url = transport::request_url(&request.url, &request.query)?;
+            let target = if private_url {
+                "URL hidden because it contains a private variable".into()
+            } else {
+                url.to_string()
+            };
+            Ok((
+                format!("{}  {target}", request.method),
+                format!(
+                    "{} header(s) · {} body bytes · Auth: {}",
+                    request.headers.len(),
+                    request.body.len(),
+                    state.draft().auth
+                ),
+            ))
+        });
+    let panel = col().w_full().padding(9.0).gap(5.0).key("request-preview");
+    match result {
+        Ok((target, summary)) => panel
+            .child(
+                row()
+                    .w_full()
+                    .key("preview-url-scroll")
+                    .scroll(SCROLL)
+                    .max_h(60.0)
+                    .child(text(target).font(CODE).color(p.text).wrap()),
+            )
+            .child(caption(summary, p)),
+        Err(error) => panel.child(text(error).font(LABEL).color(p.danger).wrap()),
+    }
 }
 
 fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
@@ -479,7 +761,8 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
             editor_text("Request body", &d.body, "Enter a request body", 82.0, p)
                 .on_edit(|s: &mut State| &mut s.draft_mut().body),
         ),
-        "Organize" => organize(state, p),
+        "Organize" => organize(state, p, kit, layers),
+        "Preview" => request_preview(state, p),
         _ => auth(state, p, kit, layers),
     };
     col()
@@ -1008,6 +1291,8 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         .gap(9.0);
     let workspace = if state.import_open {
         workspace.child(import_view(state, &p))
+    } else if state.environment_open {
+        workspace.child(environments_view(state, &p, &kit, &mut layers))
     } else {
         let d = state.draft();
         let title = text_input(&d.name, TextStyle::new(19.0, 650.0))

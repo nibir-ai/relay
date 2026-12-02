@@ -18,6 +18,10 @@ In **Organize**, use the same collection and folder names on drafts you want gro
 
 Relay encrypts the saved workspace with Windows Data Protection for the current Windows user. It stores the file under the user’s local application data folder in `Relay/Desktop`. URLs, parameters, headers and bodies are included in the encrypted save, so consider any credentials typed directly into those fields before saving. Auth tab credentials, responses and recent results stay in memory. An unreadable workspace opens a session without saving, preserving the existing file. Only one window can write to a workspace at a time.
 
+In **Organize**, choose **Manage environments** to create a named environment for a collection. Select the environment on each request that needs it. A request moved to another collection must select an environment again. Use `{{name}}` placeholders in the URL, parameter and header rows, or body. Values expand once. Keep the Auth tab for auth credentials. Query rows are URL-encoded, and body substitutions use the value literally.
+
+**Preview** shows the final URL with its query parameters, the method, header count, body size and auth mode. Missing or ambiguous variables prevent sending. A URL that uses a private value is hidden in the preview. Variable values are private by default and stay in the session. Change a variable to **Public** before typing a value you want **Save workspace** to keep in the encrypted file. After restart, re-enter private values when needed.
+
 Build on Windows x64 with the Visual Studio C++ tools and the pinned Rust toolchain:
 
 ```powershell
@@ -65,7 +69,7 @@ Boundary regression coverage on 3 November 2026: four instrumented tests check t
 ### M2: local workspaces and credentials
 
 - [x] Save named collections, folders and request drafts locally with explicit save state and atomic writes.
-- [ ] Add environments and variable resolution with a visible final URL/request preview, unresolved-variable errors and project isolation.
+- [x] Add environments and variable resolution with a visible final URL/request preview, unresolved-variable errors and project isolation.
 - [ ] Add separate user/admin auth profiles, API keys and Basic auth. Encrypt remembered credentials through Windows-backed storage; fail closed when secure storage is unavailable.
 - [ ] Keep secrets out of ordinary workspace files, search indexes, logs and history. Make remembering a credential explicit and provide clear/remove actions.
 - [ ] Add bounded, redacted history; restore inputs without automatically sending or reviving old credentials.

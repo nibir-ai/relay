@@ -4,7 +4,11 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Draft, Pair, TextEdit, transport::METHODS};
+use crate::{
+    Draft, Pair, TextEdit,
+    environments::{self, Environment, SavedEnvironment, Selection},
+    transport::METHODS,
+};
 
 pub const MAX_DRAFTS: usize = 12;
 const MAX_JSON: usize = 8 * 1024 * 1024;
@@ -15,6 +19,8 @@ const SCHEMA: u32 = 1;
 pub struct SavedWorkspace {
     schema: u32,
     drafts: Vec<SavedDraft>,
+    #[serde(default)]
+    environments: Vec<SavedEnvironment>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -22,6 +28,8 @@ struct SavedDraft {
     name: String,
     collection: String,
     folder: String,
+    #[serde(default)]
+    environment: Option<Selection>,
     method: String,
     url: String,
     query: Vec<(String, String)>,
@@ -30,14 +38,24 @@ struct SavedDraft {
 }
 
 impl SavedWorkspace {
-    pub fn capture(drafts: &[Draft]) -> Self {
+    pub fn capture(drafts: &[Draft], environments: &[Environment]) -> Self {
         Self {
             schema: SCHEMA,
             drafts: drafts.iter().map(SavedDraft::from).collect(),
+            environments: environments.iter().map(SavedEnvironment::from).collect(),
         }
     }
 
-    pub fn matches(&self, drafts: &[Draft]) -> bool {
+    pub fn matches(&self, drafts: &[Draft], environments: &[Environment]) -> bool {
+        if self.environments.len() != environments.len()
+            || !self
+                .environments
+                .iter()
+                .zip(environments)
+                .all(|(saved, env)| saved.matches(env))
+        {
+            return false;
+        }
         self.drafts.len() == drafts.len()
             && self
                 .drafts
@@ -54,14 +72,31 @@ impl SavedWorkspace {
             .collect()
     }
 
+    pub fn restore_environments(&self) -> Vec<Environment> {
+        self.environments
+            .iter()
+            .map(SavedEnvironment::restore)
+            .collect()
+    }
+
     fn validate(&self) -> Result<(), &'static str> {
         if self.schema != SCHEMA {
             return Err("This workspace version is unsupported.");
         }
-        if self.drafts.is_empty()
+        let mut selections = std::collections::HashSet::new();
+        if self.environments.len() > environments::MAX_ENVIRONMENTS
+            || self.environments.iter().any(|env| {
+                let selection = env.selection();
+                !env.valid() || !selections.insert((&selection.collection, &selection.name))
+            })
+            || self.drafts.is_empty()
             || self.drafts.len() > MAX_DRAFTS
             || self.drafts.iter().any(|draft| {
                 !METHODS.contains(&draft.method.as_str())
+                    || draft
+                        .environment
+                        .as_ref()
+                        .is_some_and(|value| !value.valid())
                     || draft.query.len() > 100
                     || draft.headers.len() > 100
             })
@@ -84,6 +119,7 @@ impl From<&Draft> for SavedDraft {
             name: draft.name.text.clone(),
             collection: draft.collection.text.clone(),
             folder: draft.folder.text.clone(),
+            environment: draft.environment.clone(),
             method: draft.method.clone(),
             url: draft.url.text.clone(),
             query: pairs(&draft.query),
@@ -104,6 +140,7 @@ impl SavedDraft {
         self.name == draft.name.text
             && self.collection == draft.collection.text
             && self.folder == draft.folder.text
+            && self.environment == draft.environment
             && self.method == draft.method
             && self.url == draft.url.text
             && self.body == draft.body.text
@@ -116,6 +153,7 @@ impl SavedDraft {
         draft.name = TextEdit::new(&self.name);
         draft.collection = TextEdit::new(&self.collection);
         draft.folder = TextEdit::new(&self.folder);
+        draft.environment = self.environment.clone();
         draft.method = self.method.clone();
         draft.url = TextEdit::new(&self.url);
         draft.query = self.query.iter().map(|(k, v)| Pair::new(k, v)).collect();
@@ -248,7 +286,7 @@ mod tests {
         draft.secret = TextEdit::new("fixture-password").secure();
 
         let mut drafts = vec![draft];
-        let saved = SavedWorkspace::capture(&drafts);
+        let saved = SavedWorkspace::capture(&drafts, &[]);
         store.save(&saved).unwrap();
         let file = directory.path().join("workspace.dat");
         let bytes = fs::read(&file).unwrap();
@@ -270,13 +308,13 @@ mod tests {
         }
 
         drafts[0].name = TextEdit::new("New name");
-        assert!(!saved.matches(&drafts));
-        store.save(&SavedWorkspace::capture(&drafts)).unwrap();
+        assert!(!saved.matches(&drafts, &[]));
+        store.save(&SavedWorkspace::capture(&drafts, &[])).unwrap();
         drop(store);
 
         let store = WorkspaceStore::open(directory.path()).unwrap();
         let reopened = store.load().unwrap().unwrap();
-        assert!(reopened.matches(&drafts));
+        assert!(reopened.matches(&drafts, &[]));
         let restored = reopened.restore();
         assert_eq!(restored[0].auth, "None");
         assert!(restored[0].identity.text.is_empty() && restored[0].secret.text.is_empty());
@@ -286,7 +324,7 @@ mod tests {
         drafts[0].body = TextEdit::new("x".repeat(MAX_JSON));
         let before = fs::read(&file).unwrap();
         assert_eq!(
-            store.save(&SavedWorkspace::capture(&drafts)),
+            store.save(&SavedWorkspace::capture(&drafts, &[])),
             Err("The workspace exceeds the 8 MiB save limit.")
         );
         assert_eq!(fs::read(file).unwrap(), before);
@@ -322,10 +360,67 @@ mod tests {
     }
 
     #[test]
+    fn saves_public_variables_without_saving_private_values_and_reads_original_schema() {
+        let directory = tempfile::tempdir().unwrap();
+        let store = WorkspaceStore::open(directory.path()).unwrap();
+        let selection = Selection {
+            collection: "Catalog".into(),
+            name: "Local".into(),
+        };
+        let mut draft = Draft::new(1);
+        draft.environment = Some(selection.clone());
+        let workspace = SavedWorkspace::capture(
+            &[draft],
+            &[Environment {
+                selection,
+                variables: vec![
+                    environments::Variable {
+                        name: TextEdit::new("base"),
+                        value: TextEdit::new("http://localhost"),
+                        private: false,
+                    },
+                    environments::Variable {
+                        name: TextEdit::new("key"),
+                        value: TextEdit::new("private-session-fixture").secure(),
+                        private: true,
+                    },
+                ],
+            }],
+        );
+        store.save(&workspace).unwrap();
+        let path = directory.path().join("workspace.dat");
+        let decoded = unprotect(&fs::read(&path).unwrap()).unwrap();
+        assert!(!String::from_utf8_lossy(&decoded).contains("private-session-fixture"));
+        let reopened = store.load().unwrap().unwrap();
+        let variables = reopened.restore_environments().pop().unwrap().variables;
+        assert_eq!(variables[0].value.text, "http://localhost");
+        assert!(variables[1].private && variables[1].value.text.is_empty());
+        assert_eq!(
+            reopened.restore()[0].environment.as_ref().unwrap().name,
+            "Local"
+        );
+        let mut previous =
+            serde_json::to_value(SavedWorkspace::capture(&[Draft::new(1)], &[])).unwrap();
+        previous.as_object_mut().unwrap().remove("environments");
+        previous["drafts"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove("environment");
+        fs::write(
+            &path,
+            protect(&serde_json::to_vec(&previous).unwrap()).unwrap(),
+        )
+        .unwrap();
+        let loaded = store.load().unwrap().unwrap();
+        assert!(loaded.restore_environments().is_empty());
+        assert!(loaded.restore()[0].environment.is_none());
+    }
+
+    #[test]
     fn unknown_schema_and_damaged_files_disable_saving_on_startup() {
         let directory = tempfile::tempdir().unwrap();
         let file = directory.path().join("workspace.dat");
-        let mut workspace = SavedWorkspace::capture(&[Draft::new(1)]);
+        let mut workspace = SavedWorkspace::capture(&[Draft::new(1)], &[]);
         workspace.schema += 1;
         let newer = protect(&serde_json::to_vec(&workspace).unwrap()).unwrap();
         for bytes in [newer.as_slice(), b"damaged file"] {

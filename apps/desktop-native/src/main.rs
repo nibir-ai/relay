@@ -1,12 +1,14 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod environments;
 mod local_store;
 mod postman;
 mod response_body;
 mod transport;
 mod workspace;
 
+use environments::{Environment, Resolver, Selection, Variable};
 use local_store::{MAX_DRAFTS, SavedWorkspace, WorkspaceStore};
 use rune::{AppSpec, Key, KeyEvent, Latest, TextEdit, Tx};
 use tokio::sync::oneshot;
@@ -14,7 +16,14 @@ use transport::{Auth, Request, Response};
 
 const THEMES: &[&str] = &["Everblush", "One Dark", "Gruvbox", "Nord", "Paper"];
 const AUTH: &[&str] = &["None", "Bearer", "Basic", "API key"];
-const EDITORS: &[&str] = &["Parameters", "Headers", "Body", "Auth", "Organize"];
+const EDITORS: &[&str] = &[
+    "Parameters",
+    "Headers",
+    "Body",
+    "Auth",
+    "Preview",
+    "Organize",
+];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ResponseView {
@@ -58,6 +67,7 @@ struct Draft {
     name: TextEdit,
     collection: TextEdit,
     folder: TextEdit,
+    environment: Option<Selection>,
     method: String,
     url: TextEdit,
     query: Vec<Pair>,
@@ -77,6 +87,7 @@ impl Draft {
             name: TextEdit::new(""),
             collection: TextEdit::new(""),
             folder: TextEdit::new(""),
+            environment: None,
             method: "GET".into(),
             url: TextEdit::new(""),
             query: vec![Pair::new("", "")],
@@ -99,7 +110,34 @@ impl Draft {
         }
     }
 
+    #[cfg(test)]
     fn request(&self) -> Result<Request, String> {
+        Ok(self.prepare(&[])?.0)
+    }
+
+    fn prepare(&self, environments: &[Environment]) -> Result<(Request, bool), String> {
+        let environment = match &self.environment {
+            Some(selection) if selection.collection != self.collection.text.trim() => {
+                return Err("Choose an environment for this collection in Organize.".into());
+            }
+            Some(selection) => Some(
+                environments
+                    .iter()
+                    .find(|env| &env.selection == selection)
+                    .ok_or("The selected environment is unavailable. Choose one in Organize.")?,
+            ),
+            None => None,
+        };
+        let mut resolver = Resolver::new(environment);
+        let url = resolver.expand(&self.url.text, 8192)?;
+        let query = resolve_pairs(&mut resolver, &self.query, 8192)?;
+        let private_url = resolver.used_private;
+        let headers = resolve_pairs(&mut resolver, &self.headers, 32768)?;
+        let body = if matches!(self.method.as_str(), "GET" | "HEAD") {
+            String::new()
+        } else {
+            resolver.expand(&self.body.text, transport::BODY_LIMIT)?
+        };
         let identity = self.identity.text.trim();
         let secret = self.secret.text.as_str();
         let auth = match self.auth.as_str() {
@@ -111,25 +149,35 @@ impl Draft {
             }
             _ => return Err("Fill in the authentication fields before sending.".into()),
         };
-        Ok(Request {
-            method: self.method.clone(),
-            url: self.url.text.to_string(),
-            query: request_pairs(&self.query),
-            headers: request_pairs(&self.headers),
-            body: if matches!(self.method.as_str(), "GET" | "HEAD") {
-                String::new()
-            } else {
-                self.body.text.to_string()
+        Ok((
+            Request {
+                method: self.method.clone(),
+                url,
+                query,
+                headers,
+                body,
+                auth,
             },
-            auth,
-        })
+            private_url,
+        ))
     }
 }
 
-fn request_pairs(rows: &[Pair]) -> Vec<(String, String)> {
+fn resolve_pairs(
+    resolver: &mut Resolver,
+    rows: &[Pair],
+    limit: usize,
+) -> Result<Vec<(String, String)>, String> {
+    let mut remaining = limit;
     rows.iter()
         .filter(|row| !row.name.text.trim().is_empty() || !row.value.text.is_empty())
-        .map(|row| (row.name.text.clone(), row.value.text.clone()))
+        .map(|row| {
+            let name = resolver.expand(&row.name.text, remaining)?;
+            remaining -= name.len();
+            let value = resolver.expand(&row.value.text, remaining)?;
+            remaining -= value.len();
+            Ok((name, value))
+        })
         .collect()
 }
 
@@ -151,6 +199,11 @@ struct State {
     store: Option<WorkspaceStore>,
     saved: Option<SavedWorkspace>,
     storage_error: String,
+    environments: Vec<Environment>,
+    environment_open: bool,
+    environment_name: TextEdit,
+    environment_status: String,
+    confirm_environment_removal: bool,
 }
 
 impl Default for State {
@@ -173,6 +226,11 @@ impl Default for State {
             store: None,
             saved: None,
             storage_error: String::new(),
+            environments: Vec::new(),
+            environment_open: false,
+            environment_name: TextEdit::new(""),
+            environment_status: String::new(),
+            confirm_environment_removal: false,
         }
     }
 }
@@ -184,6 +242,7 @@ impl State {
             Ok((saved, store)) => {
                 if let Some(workspace) = &saved {
                     state.drafts = workspace.restore();
+                    state.environments = workspace.restore_environments();
                     state.next_id = state.drafts.len() as u64 + 1;
                 }
                 state.saved = saved;
@@ -196,7 +255,7 @@ impl State {
 
     fn save_workspace(&mut self) {
         let Some(store) = &self.store else { return };
-        let snapshot = SavedWorkspace::capture(&self.drafts);
+        let snapshot = SavedWorkspace::capture(&self.drafts, &self.environments);
         match store.save(&snapshot) {
             Ok(()) => {
                 self.saved = Some(snapshot);
@@ -212,7 +271,7 @@ impl State {
         } else if self
             .saved
             .as_ref()
-            .is_some_and(|saved| saved.matches(&self.drafts))
+            .is_some_and(|saved| saved.matches(&self.drafts, &self.environments))
         {
             "Saved on this device"
         } else {
@@ -225,6 +284,82 @@ impl State {
     }
     fn draft_mut(&mut self) -> &mut Draft {
         &mut self.drafts[self.selected]
+    }
+
+    fn choose_environment(&mut self, name: &str) {
+        self.menu = None;
+        let draft = self.draft_mut();
+        draft.environment = (name != environments::NONE).then(|| Selection {
+            collection: draft.collection.text.trim().into(),
+            name: name.into(),
+        });
+        self.environment_status.clear();
+        self.confirm_environment_removal = false;
+    }
+
+    fn environment_index(&self) -> Option<usize> {
+        let draft = self.draft();
+        let selection = draft.environment.as_ref()?;
+        if selection.collection != draft.collection.text.trim() {
+            return None;
+        }
+        self.environments
+            .iter()
+            .position(|env| &env.selection == selection)
+    }
+
+    fn create_environment(&mut self, tx: &mut Tx) {
+        let selection = Selection {
+            collection: self.draft().collection.text.trim().into(),
+            name: self.environment_name.text.trim().into(),
+        };
+        if !selection.valid() {
+            self.environment_status =
+                "Use distinct names of up to 64 bytes for the collection and environment.".into();
+        } else if self
+            .environments
+            .iter()
+            .any(|env| env.selection == selection)
+        {
+            self.environment_status = "That environment already exists in this collection.".into();
+        } else if self.environments.len() == environments::MAX_ENVIRONMENTS {
+            self.environment_status = "This workspace can hold up to 32 environments.".into();
+        } else {
+            self.choose_environment(&selection.name);
+            self.environments.push(Environment {
+                selection,
+                variables: vec![Variable::new()],
+            });
+            self.environment_name = TextEdit::new("");
+            tx.focus_when_shown("variable-name-0", true);
+        }
+    }
+
+    fn remove_environment(&mut self, tx: &mut Tx) {
+        if let Some(index) = self.environment_index() {
+            let removed = self.environments.remove(index);
+            for draft in &mut self.drafts {
+                if draft.environment.as_ref() == Some(&removed.selection) {
+                    draft.environment = None;
+                }
+            }
+        }
+        self.confirm_environment_removal = false;
+        tx.focus("environment-trigger", true);
+    }
+
+    fn open_environments(&mut self, tx: &mut Tx) {
+        self.environment_open = true;
+        self.confirm_environment_removal = false;
+        self.environment_name = TextEdit::new("");
+        self.environment_status.clear();
+        tx.focus_when_shown("new-environment-name", true);
+    }
+
+    fn close_environments(&mut self, tx: &mut Tx) {
+        self.environment_open = false;
+        self.menu = None;
+        tx.focus_when_shown("manage-environments", true);
     }
 
     fn active_draft_index(&self) -> Option<usize> {
@@ -255,6 +390,8 @@ impl State {
         if self.import_open {
             self.cancel_import();
         }
+        self.environment_open = false;
+        self.menu = None;
         self.selected = index;
         self.editor = EDITORS[0];
         self.response_view = ResponseView::Body;
@@ -276,16 +413,17 @@ impl State {
     }
 
     fn send(&mut self) {
-        if self.active.is_some() || self.import_open {
+        if self.active.is_some() || self.import_open || self.environment_open {
             return;
         }
         self.notice.clear();
         self.response_view = ResponseView::Body;
+        let prepared = self.draft().prepare(&self.environments);
         let draft = self.draft_mut();
         draft.response = None;
         draft.outcome.clear();
-        let request = match draft.request() {
-            Ok(request) => request,
+        let request = match prepared {
+            Ok((request, _)) => request,
             Err(error) => {
                 draft.outcome = error;
                 return;
@@ -355,6 +493,7 @@ impl State {
     }
 
     fn open_import(&mut self, tx: &mut Tx) {
+        self.environment_open = false;
         self.import_open = true;
         self.import_status.clear();
         tx.focus_when_shown("Postman collection", true);
@@ -411,6 +550,13 @@ fn shortcut(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
     if event.is_command('s') {
         state.save_workspace();
         return true;
+    }
+    if state.environment_open {
+        if event.key == Key::Escape {
+            state.close_environments(tx);
+            return true;
+        }
+        return false;
     }
     if event.is_command('n') {
         state.new_draft(tx);
@@ -642,6 +788,8 @@ mod tests {
                 assert_focus(&runtime, "edit-Organize");
                 assert_eq!(runtime.state.editor, "Organize");
                 press(&mut runtime, Key::Left);
+                assert_focus(&runtime, "edit-Preview");
+                press(&mut runtime, Key::Left);
                 assert_focus(&runtime, "edit-Auth");
                 assert_eq!(runtime.state.editor, "Auth");
                 click(&mut runtime, "view-body");
@@ -703,6 +851,107 @@ mod tests {
         assert!(runtime.elements().iter().any(|element| {
             element.key.as_deref() == Some("edit-Auth") && element.label.as_deref() == Some("Auth")
         }));
+    }
+
+    #[test]
+    fn resolves_the_selected_collection_and_blocks_a_moved_draft() {
+        let mut state = State::default();
+        let draft = state.draft_mut();
+        draft.collection = TextEdit::new("Catalog");
+        draft.method = "POST".into();
+        draft.url = TextEdit::new("{{base}}/items?tag=original");
+        draft.query.push(Pair::new("tag", "{{site}}"));
+        draft.headers.push(Pair::new("X-Shop", "{{site}}"));
+        draft.body = TextEdit::new(r#"{"shop":"{{site}}"}"#);
+        state.choose_environment("Local");
+        state.environments = vec![Environment {
+            selection: state.draft().environment.clone().unwrap(),
+            variables: vec![
+                Variable {
+                    name: TextEdit::new("base"),
+                    value: TextEdit::new("http://127.0.0.1:8000"),
+                    private: false,
+                },
+                Variable {
+                    name: TextEdit::new("site"),
+                    value: TextEdit::new("New York"),
+                    private: false,
+                },
+            ],
+        }];
+        let (request, private_url) = state.draft().prepare(&state.environments).unwrap();
+        assert!(!private_url);
+        assert_eq!(
+            transport::request_url(&request.url, &request.query)
+                .unwrap()
+                .as_str(),
+            "http://127.0.0.1:8000/items?tag=original&tag=New+York"
+        );
+        assert_eq!(request.headers[1].1, "New York");
+        assert_eq!(request.body, r#"{"shop":"New York"}"#);
+        state.environments[0].variables[1].private = true;
+        assert!(state.draft().prepare(&state.environments).unwrap().1);
+        state.draft_mut().collection = TextEdit::new("Other");
+        let mut other = state.environments[0].selection.clone();
+        other.collection = "Other".into();
+        state.environments.push(Environment {
+            selection: other,
+            variables: Vec::new(),
+        });
+        state.send();
+        assert!(state.active.is_none());
+        assert!(state.draft().outcome.contains("this collection"));
+        state.choose_environment("Local");
+        state.send();
+        assert!(state.active.is_none());
+        assert!(state.draft().outcome.contains("Variable base is missing"));
+    }
+
+    #[test]
+    fn environment_editor_and_redacted_preview_at_minimum_window_size() {
+        let mut state = State::default();
+        state.draft_mut().collection = TextEdit::new("Catalog");
+        state.draft_mut().url = TextEdit::new("https://example.invalid/{{private}}");
+        let mut runtime = Runtime::new(state, workspace::view, (640.0, 490.0), Env::new(true, 2.0));
+        runtime.frame(0.0);
+        click(&mut runtime, "edit-Organize");
+        runtime.frame(0.25);
+        click(&mut runtime, "manage-environments");
+        assert!(runtime.state.environment_open);
+        runtime.frame(0.0);
+        assert_focus(&runtime, "new-environment-name");
+        runtime.state.environment_name = TextEdit::new("Staging");
+        runtime.frame(0.25);
+        click(&mut runtime, "create-environment");
+        assert_focus(&runtime, "variable-name-0");
+        runtime.state.environments[0].variables[0].name = TextEdit::new("private");
+        runtime.state.environments[0].variables[0].value =
+            TextEdit::new("private-fixture-value").secure();
+        runtime.frame(0.0);
+        let metadata = runtime.elements();
+        assert!(metadata.iter().all(|node| {
+            !node
+                .text
+                .as_deref()
+                .is_some_and(|s| s.contains("private-fixture-value"))
+        }));
+        press(&mut runtime, Key::Escape);
+        assert_focus(&runtime, "manage-environments");
+        click(&mut runtime, "edit-Preview");
+        let metadata = runtime.elements();
+        assert!(metadata.iter().any(|node| {
+            node.text
+                .as_deref()
+                .is_some_and(|s| s.contains("URL hidden"))
+        }));
+        assert!(metadata.iter().all(|node| {
+            !node
+                .text
+                .as_deref()
+                .is_some_and(|s| s.contains("private-fixture-value"))
+        }));
+        assert!(runtime.find("request-action").is_some());
+        assert!(runtime.find("response").is_some());
     }
 
     #[test]
