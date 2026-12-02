@@ -1,57 +1,30 @@
-name: Publish v0.0.5
+name: Publish Relay to PyPI
 on:
   release:
     types: [published]
+
 permissions:
   contents: read
+
 jobs:
-  build:
-    if: github.event.release.tag_name == 'v0.0.5'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11.25.0
-      - run: pnpm install --frozen-lockfile
-      - run: python -m pip install build twine -e "./apps/agent[realtime,test]" -e "./apps/team-service[test]"
-      - run: pnpm --dir apps/web test
-      - run: python scripts/package.py
-      - run: python -m pytest apps/agent/tests -q
-      - run: python -m pytest apps/team-service/tests -q
-      - run: node scripts/package_node.cjs
-      - run: pnpm --dir packages/node test
-      - run: pnpm --dir packages/node check:types
-      - run: node scripts/verify_node_package.cjs
-      - run: python scripts/verify_upgrades.py
-      - run: python -m venv .realtime-consumer
-      - run: .realtime-consumer/bin/python -m pip install "dist/relay_backend-0.0.5-py3-none-any.whl[realtime]"
-      - run: .realtime-consumer/bin/python scripts/verify_realtime_integrations.py --require-installed
-      - run: python scripts/verify_package.py
-      - run: python scripts/verify_clean_install.py
-      - run: python scripts/verify_clean_install.py --minimum-dependencies
-      - run: python -m twine check dist/relay_backend-0.0.5*
-      - uses: actions/upload-artifact@v4
-        with:
-          name: python-distributions
-          path: dist/relay_backend-0.0.5*
   publish:
-    needs: build
+    if: github.event.release.tag_name == 'v0.1.0'
     runs-on: ubuntu-latest
-    environment:
-      name: pypi
-      url: https://pypi.org/p/relay-backend
+    environment: pypi
     permissions:
+      contents: read
       id-token: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: python-distributions
-          path: dist/
+      - name: Verify the accepted release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir dist --pattern relay_backend-0.1.0-py3-none-any.whl --pattern relay_backend-0.1.0.tar.gz --pattern SHA256SUMS
+          cd dist
+          for asset in relay_backend-0.1.0-py3-none-any.whl relay_backend-0.1.0.tar.gz; do
+            grep -F "  $asset" SHA256SUMS | sha256sum --check --strict
+          done
+          rm SHA256SUMS
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

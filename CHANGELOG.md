@@ -1,10 +1,14 @@
 # Changelog
 
-## 0.1.0 beta — in development
+## 0.1.0 backend beta — pending publication
 
-- Add a native Windows request workspace in Rust and Rune with per-tab credentials, a separate request editor and response inspector, and five color schemes.
-- Open supported Postman Collection v2 methods and URLs as editable session drafts.
-- Carry forward session history, response checks, realtime diagnostics and reviewed exports for the native backend tester.
+- Restore recent requests and evaluate HTTP status, JSON fields and response time against a captured result.
+- Review and redact request and response data before downloading JSON or an offline .relay report.
+- Improve keyboard navigation, mobile layouts and diagnostics for realtime access and connectivity.
+- Preserve local notes, contract state and existing Git and realtime workflows when upgrading from 0.0.5.
+- Bundle the patched WebSocket dependency used by the npm package.
+
+The Rust and Rune Windows beta follows the separate [Windows roadmap](docs/WINDOWS.md).
 
 ## 0.0.5 — 27 October 2026
 

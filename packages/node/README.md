@@ -10,6 +10,8 @@ API testing on your backend's existing `/relay` route. The UI, themes and assets
 npm install relay-backend
 ```
 
+The 0.1.0 backend beta adds session request history, response checks, and reviewed JSON and offline .relay downloads. Request history stays in the current browser tab. Review each export before sharing.
+
 ## Setup and handoff tools in 0.0.4
 
 `npx relay-backend init --project ./backend` detects Express/Fastify and previews simple JavaScript Express integration edits. Add `--apply` to write a supported edit. TypeScript, factories and Fastify plugin ordering receive manual instructions. `npx relay-backend doctor --target http://127.0.0.1:3000 --json` checks local OpenAPI, the native mount and Git configuration without executing business endpoints or exposing tokens.
