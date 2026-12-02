@@ -26,6 +26,12 @@ The request list has one Tab stop and supports arrow, Home and End navigation. E
 
 All 13 Rust tests passed on Windows x64. Rune tests exercised keyboard focus in all five themes at 100, 125, 150 and 200 percent simulated scale. A development window replayed the keyboard flow against a local HTTP server. The unpacked optimized executable returned HTTP 200 via Ctrl+Enter, switched between response views with Home and End, and showed the response body's focus ring. Windows display scaling, assistive technology and installer checks remain open.
 
+## Node realtime dependency verification
+
+The Node tarball bundles the locked Socket.IO client and resolves ws 8.23.1 through Engine.IO. Both the runtime and web test dependency paths use the patched version. The full workspace audit and the fresh npm consumer audit reported zero known advisories. The tarball retained the license files for every bundled dependency.
+
+All 115 frontend tests and 36 Node tests passed, along with TypeScript checks and fresh npm and pnpm installs of the tarball. The installed Python and Node realtime peers verified status delivery, access controls, conflicts, offline API testing, cached restart and reconnect. No version was published.
+
 ## Node shared status records
 
 Shared Git status metadata is applied only to endpoint records stored in the Node workspace. The metadata format and merge ordering remain compatible. All 35 Node tests passed, including independent Git peers merging through a local bare remote and the workspace rejecting updates to unknown endpoints. A fresh npm consumer installed the packed candidate and verified request execution, bundled assets, TypeScript declarations and the CLI. The full pnpm audit reported zero known advisories.
