@@ -1,0 +1,13 @@
+diff --git a/package.json b/package.json
+index 794a840bafb8c636917cb098786850e490e40b5d..a95241110acc72dc0fc6750555c7153407e8d282 100644
+--- a/package.json
++++ b/package.json
+@@ -55,7 +55,7 @@
+     "@socket.io/component-emitter": "~3.1.0",
+     "debug": "~4.4.1",
+     "engine.io-parser": "~5.2.1",
+-    "ws": "~8.21.0",
++    "ws": "8.23.1",
+     "xmlhttprequest-ssl": "~2.1.1"
+   },
+   "scripts": {

@@ -2,6 +2,12 @@
 
 Relay is Apache-2.0. Bundled browser assets retain their original licenses.
 
+The npm distribution bundles the Socket.IO and Engine.IO clients, their parsers,
+the Socket.IO component emitter, debug, ms, ws and xmlhttprequest-ssl. Each keeps
+its upstream license file under the corresponding bundled package directory.
+The bundled Engine.IO client manifest pins the patched ws release.
+
+
 
 ## react
 
