@@ -5,3 +5,12 @@ packages:
 allowBuilds:
   esbuild: true
   electron: true
+
+injectWorkspacePackages: true
+
+# Keep the override and manifest patch together until the upstream range allows the fix.
+overrides:
+  "engine.io-client@6.6.7>ws": "8.23.1"
+
+patchedDependencies:
+  engine.io-client@6.6.7: patches/engine.io-client@6.6.7.patch

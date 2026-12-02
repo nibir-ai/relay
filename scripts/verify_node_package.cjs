@@ -3,8 +3,10 @@ const os=require('node:os');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
+const {createRequire}=require('node:module');
 const root=path.resolve(__dirname,'..');
-const version=JSON.parse(fs.readFileSync(path.join(root,'packages/node/package.json'),'utf8')).version;
+const packagedManifest=JSON.parse(fs.readFileSync(path.join(root,'packages/node/package.json'),'utf8'));
+const version=packagedManifest.version;
 const archive=path.join(root,'dist',`relay-backend-${version}.tgz`);
 const publicIndex=process.argv.includes('--public-index');
 if(process.argv.slice(2).some(arg=>arg!=='--public-index')) throw new Error('Usage: node scripts/verify_node_package.cjs [--public-index]');
@@ -25,6 +27,26 @@ async function main() {
   const installed=JSON.parse(fs.readFileSync(path.join(directory,'node_modules/relay-backend/package.json'),'utf8'));
   assert.equal(installed.version,version); assert.deepEqual(Object.keys(installed.dependencies||{}),['socket.io-client']);
   const packageDirectory=path.join(directory,'node_modules/relay-backend');
+  // The historical public 0.0.5 artifact predates the bundled transport.
+  if (!publicIndex || installed.version !== '0.0.5' || installed.bundleDependencies) {
+    assert.deepEqual(installed.bundleDependencies, packagedManifest.bundleDependencies);
+    const relayRequire=createRequire(path.join(packageDirectory,'package.json'));
+    const socketRequire=createRequire(relayRequire.resolve('socket.io-client/package.json'));
+    const engineRequire=createRequire(socketRequire.resolve('engine.io-client/package.json'));
+    const wsManifest=engineRequire.resolve('ws/package.json');
+    const bundledRoot=path.join(packageDirectory,'node_modules');
+    assert.equal(path.relative(bundledRoot,wsManifest),path.join('ws','package.json'),
+      'The consumer must use the bundled WebSocket implementation.');
+    const [major,minor]=engineRequire('ws/package.json').version.split('.').map(Number);
+    assert.ok(major===8 && minor>=23,'The bundled WebSocket implementation must include the security patch.');
+    for (const dependency of ['socket.io-client','engine.io-client','ws']) {
+      assert.ok(fs.existsSync(path.join(bundledRoot,dependency,'LICENSE')),
+        'Bundled dependency license is missing: '+dependency);
+    }
+    run(npmBinary,[...npmPrefix,'ls','ws','--all']);
+    console.log('The installed Socket.IO client resolves the patched bundled WebSocket dependency.');
+  }
+
   for(const asset of ['relay-mark.svg','brand/relay-symbol.svg','brand/relay-wordmark.svg']) {
     assert.equal(fs.readFileSync(path.join(packageDirectory,'static',asset),'utf8').replaceAll('\r\n','\n'),fs.readFileSync(path.join(root,'apps/web/public',asset),'utf8').replaceAll('\r\n','\n'));
   }

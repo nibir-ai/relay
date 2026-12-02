@@ -66,7 +66,7 @@ pnpm --dir packages/node check:types
 node scripts/verify_node_package.cjs
 ```
 
-`node.yml` runs these checks on Node 22.13, 24 and 26. The tarball includes only the native implementation, type declarations, built UI, package README and licenses. Consumers never build it.
+`node.yml` runs these checks on Node 22.13, 24 and 26. The tarball includes the native implementation, type declarations, built UI, package README and the locked Socket.IO runtime with upstream licenses. The clean consumer check confirms that the package loads its patched WebSocket dependency. Consumers never build it.
 
 The initial npm publication requires an authenticated maintainer account with two-factor authentication enabled. Run `npm login` yourself. In npm account settings, enable 2FA using a security key/Windows Hello and save recovery codes privately; follow the [official 2FA guide](https://docs.npmjs.com/configuring-two-factor-authentication/). Then publish the verified tarball using `npm publish ./dist/relay-backend-0.0.5.tgz --access public`. The `./` is required so npm treats it as a local file. Complete browser approval yourself; never share tokens or recovery codes in issues or chat. First confirm all public CI checks pass. After upload run `node scripts/verify_node_package.cjs --public-index` to test an unpinned fresh registry install.
 
