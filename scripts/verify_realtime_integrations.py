@@ -51,6 +51,12 @@ def main(require_installed=False, public_index=False, upgrade_from_public=False)
     node = shutil.which("node")
     assert node, "Node.js is required for the cross-runtime consumer check."
     version = tomllib.loads((ROOT / "apps/agent/pyproject.toml").read_text())["project"]["version"]
+    names = {"python": "Python", "node": "Node"}
+    if not upgrade_from_public:
+        fixture_path = ROOT / "apps/agent/tests/fixtures/realtime-status.json"
+        status_fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        names = dict.fromkeys(names, status_fixture["status"]["actor_name"])
+    actors = {identity: {"id": identity, "name": name, "email": ""} for identity, name in names.items()}
     with tempfile.TemporaryDirectory(prefix="relay-native-team-") as temporary:
         folder = Path(temporary)
         consumer_python = sys.executable
@@ -82,9 +88,9 @@ def main(require_installed=False, public_index=False, upgrade_from_public=False)
         environment = dict(os.environ)
         for key in ("PYTHONPATH", "RELAY_TEAM_URL", "RELAY_TEAM_PROJECT", "RELAY_TEAM_TOKEN"):
             environment.pop(key, None)
-        members = [{"id": identity, "name": identity.title(), "role": "writer",
+        members = [{"id": identity, "name": name, "role": "writer",
                     "token_sha256": hashlib.sha256((identity + "-developer-secret").encode()).hexdigest()}
-                   for identity in ("python", "node")]
+                   for identity, name in names.items()]
         members.append({"id":"reader","name":"Reader","role":"reader","token_sha256":hashlib.sha256(b"reader-developer-secret").hexdigest()})
         configuration = folder / "members.json"
         configuration.write_text(json.dumps({"projects": {"example": {"members": members}}}))
@@ -172,16 +178,16 @@ process.on('SIGTERM',async()=>{await middleware.close();server.close();});
             wait(lambda: row(node_base).get("team_revision") == 1)
             stale = request(node_base, "POST", "/relay/__relay/statuses/migration",
                 {"plan_id": previews[node_base]["plan_id"], "selected": ["GET /api/me"]}, clients[node_base][0])
-            assert stale[0] == 409 and row(node_base)["updated_by"]["name"] == "Python"
+            assert stale[0] == 409 and row(node_base)["updated_by"] == actors["python"]
             assert status_file.read_text() == original
             assert update(python_base, "in_progress", "Private Python note", 1)[0] == 200
             wait(lambda: row(node_base).get("team_revision") == 2)
-            assert row(node_base)["progress"] == "in_progress" and row(node_base)["updated_by"]["name"] == "Python"
+            assert row(node_base)["progress"] == "in_progress" and row(node_base)["updated_by"] == actors["python"]
             assert row(node_base)["note"] == ""
             assert update(node_base, "done", revision=0)[0] == 409
             assert update(node_base, "needs_fixing", revision=2)[0] == 200
             wait(lambda: row(python_base).get("team_revision") == 3)
-            assert row(python_base)["updated_by"]["name"] == "Node"
+            assert row(python_base)["updated_by"] == actors["node"]
             stop(team)
             for base in (python_base, node_base):
                 wait(lambda base=base: request(base, "GET", "/relay/__relay/workspace")[1]["status_sync"]["state"] == "offline")
@@ -213,7 +219,7 @@ process.on('SIGTERM',async()=>{await middleware.close();server.close();});
                 assert row(base)["progress"] == "needs_fixing"
                 assert row(base)["note"] == "Local note during outage"
                 assert row(base)["fingerprint"] == clients[base][1]
-                assert row(base)["updated_by"]["name"] == "Node"
+                assert row(base)["updated_by"] == actors["node"]
             start(team_command, team_environment)
             for base in (python_base, node_base):
                 wait(lambda base=base: request(base, "GET", "/relay/__relay/workspace")[1]["status_sync"]["state"] == "synced")
@@ -225,7 +231,7 @@ process.on('SIGTERM',async()=>{await middleware.close();server.close();});
                 assert update(python_base, "done", revision=3)[0] == 200
                 wait(lambda: row(node_base).get("team_revision") == 4)
                 assert row(node_base)["progress"] == "done"
-                assert row(node_base)["updated_by"]["name"] == "Python"
+                assert row(node_base)["updated_by"] == actors["python"]
                 assert row(node_base)["note"] == "Local note during outage"
             for filename in ("team.sqlite3", "workspace.sqlite3"):
                 content = (folder / filename).read_bytes()

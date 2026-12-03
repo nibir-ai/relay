@@ -182,6 +182,10 @@ The [bundled shared service](apps/team-service/README.md) provides authenticated
 
 Only status metadata goes to the shared service. API requests, credentials, local notes, drafts and captured responses stay local. Realtime is opt-in; existing local and Git workflows remain available. See [team setup, migration and upgrades](docs/REALTIME.md).
 
+### Next backend beta
+
+- [x] Keep realtime status validation aligned across Python and Node. Verify that Unicode member names survive live updates, cached restarts and reconnects.
+
 ### Later candidates
 
 Multipart/file uploads, richer schema inputs, named auth profiles, saved collections, environments and CI collection runs need separate scope and verification. Hosted collaboration, repository-provider sign-in and additional service deployment models remain future work.

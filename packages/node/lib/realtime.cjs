@@ -17,10 +17,21 @@ function configuration(value) {
   result.url=url.origin;
   return result;
 }
+function validStatusText(value, limit) {
+  if (typeof value !== 'string' || !value || value.length > limit * 2) return false;
+  // The team service measures text limits in Unicode code points.
+  return value.length <= limit || Array.from(value).length <= limit;
+}
+
 function record(input) {
   if (!input || typeof input!=='object') throw new Error('Invalid team status.');
   const value=Object.fromEntries(['endpoint_id','fingerprint','progress','revision','updated_at','actor_id','actor_name'].map(key=>[key,input[key]]));
-  if (!PROGRESS.has(value.progress) || !Number.isSafeInteger(value.revision) || value.revision<1 || !/^[a-f0-9]{64}$/.test(value.fingerprint) || !Number.isFinite(Date.parse(value.updated_at)) || ![['endpoint_id',2048],['actor_id',128],['actor_name',128],['updated_at',64]].every(([key,max])=>typeof value[key]==='string' && value[key].length>0 && value[key].length<=max)) throw new Error('Invalid team status.');
+  const textLimits = [['endpoint_id', 2048], ['actor_id', 128], ['actor_name', 128], ['updated_at', 64]];
+  if (!PROGRESS.has(value.progress) || !Number.isSafeInteger(value.revision) || value.revision < 1
+      || !/^[a-f0-9]{64}$/.test(value.fingerprint) || !Number.isFinite(Date.parse(value.updated_at))
+      || !textLimits.every(([key, limit]) => validStatusText(value[key], limit))) {
+    throw new Error('Invalid team status.');
+  }
   return value;
 }
 class RealtimeSync {

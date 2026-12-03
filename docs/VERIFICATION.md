@@ -1,5 +1,11 @@
 # Release verification
 
+## Realtime Unicode status records
+
+Node rejected status records from the team service when a valid member name fit the 128-code-point limit but occupied more than 128 UTF-16 code units. Python and Node now run the same status fixtures. They accept the boundary-length name, discard unrelated fields and reject names over the limit, invalid progress values, invalid fingerprints and unsafe revisions.
+
+A fresh Python wheel and npm tarball ran independent native backends against the shared team service. Both preserved the full display name and correct member ID during live updates, cached restart and reconnect. The fresh Node consumer passed native requests, CommonJS, ES modules, TypeScript and CLI checks.
+
 ## Published backend 0.1.0 beta
 
 On 3 December 2026, source commit `b3636f8` produced the [GitHub prerelease](https://github.com/nibir-ai/relay/releases/tag/v0.1.0), including the CI-built Python wheel, source archive and npm tarball with SHA-256 checksums. Compatibility CI passed on Python 3.11, 3.12 and 3.13 and Node 22.13, 24 and 26. Local checks passed 164 Python tests (two platform skips), 115 frontend tests and 36 Node tests, plus the production build and TypeScript consumer checks.

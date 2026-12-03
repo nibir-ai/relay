@@ -1,2 +1,3 @@
 include README.md LICENSE THIRD_PARTY_NOTICES.md
+include tests/fixtures/realtime-status.json
 recursive-include relay_backend/static *

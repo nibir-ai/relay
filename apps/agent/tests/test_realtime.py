@@ -1,7 +1,15 @@
+import json
+from pathlib import Path
+
 import pytest
 from relay_backend.realtime import configuration, status_record
 from relay_backend import install_relay
 from fastapi import FastAPI
+
+
+STATUS_FIXTURES = json.loads(
+    (Path(__file__).parent / "fixtures" / "realtime-status.json").read_text(encoding="utf-8")
+)
 
 
 @pytest.mark.parametrize("url", ["http://team.example", "https://user:secret@team.example", "https://team.example/?token=secret", "https://team.example/prefix", "ftp://team.example"])
@@ -24,11 +32,12 @@ def test_team_configuration_requires_all_values_and_supports_loopback(monkeypatc
         install_relay(FastAPI(), sync_status=True)
 
 
-def test_team_records_do_not_retain_unrelated_payload_fields():
-    row = {"endpoint_id":"GET /me","fingerprint":"a"*64,"progress":"done","revision":1,
-           "updated_at":"2026-10-27T00:00:00+00:00","actor_id":"member","actor_name":"Member",
-           "token":"private","response":"private"}
-    saved = status_record(row)
-    assert "token" not in saved and "response" not in saved
+def test_team_status_matches_shared_protocol_fixture():
+    row = STATUS_FIXTURES["status"]
+    assert status_record({**row, **STATUS_FIXTURES["ignoredFields"]}) == row
+
+
+@pytest.mark.parametrize("case", STATUS_FIXTURES["invalidStatuses"], ids=lambda case: case["name"])
+def test_team_status_rejects_invalid_shared_protocol_fixtures(case):
     with pytest.raises(ValueError):
-        status_record({**row,"revision":True})
+        status_record({**STATUS_FIXTURES["status"], **case["overrides"]})

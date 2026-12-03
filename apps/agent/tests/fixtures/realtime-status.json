@@ -1,0 +1,55 @@
+{
+  "protocol": 1,
+  "status": {
+    "endpoint_id": "GET /api/me",
+    "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "progress": "done",
+    "revision": 1,
+    "updated_at": "2026-12-03T09:30:00+00:00",
+    "actor_id": "python",
+    "actor_name": "Mina 🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿"
+  },
+  "ignoredFields": {
+    "note": "Local note",
+    "token": "Ignored field",
+    "response": "Ignored field"
+  },
+  "invalidStatuses": [
+    {
+      "name": "empty actor name",
+      "overrides": {
+        "actor_name": ""
+      }
+    },
+    {
+      "name": "actor name exceeds 128 Unicode code points",
+      "overrides": {
+        "actor_name": "Mina 🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿"
+      }
+    },
+    {
+      "name": "unknown progress",
+      "overrides": {
+        "progress": "pending"
+      }
+    },
+    {
+      "name": "boolean revision",
+      "overrides": {
+        "revision": true
+      }
+    },
+    {
+      "name": "revision exceeds the JSON safe integer range",
+      "overrides": {
+        "revision": 9007199254740992
+      }
+    },
+    {
+      "name": "invalid fingerprint",
+      "overrides": {
+        "fingerprint": "not-a-fingerprint"
+      }
+    }
+  ]
+}
