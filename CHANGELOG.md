@@ -1,12 +1,14 @@
 # Changelog
 
-## 0.1.0 backend beta — pending publication
+## 0.1.0 backend beta — 3 December 2026
 
 - Restore recent requests and evaluate HTTP status, JSON fields and response time against a captured result.
 - Review and redact request and response data before downloading JSON or an offline .relay report.
 - Improve keyboard navigation, mobile layouts and diagnostics for realtime access and connectivity.
 - Preserve local notes, contract state and existing Git and realtime workflows when upgrading from 0.0.5.
 - Bundle the patched WebSocket dependency used by the npm package.
+
+Released on [GitHub](https://github.com/nibir-ai/relay/releases/tag/v0.1.0), [PyPI](https://pypi.org/project/relay-backend/0.1.0/) and [npm](https://www.npmjs.com/package/relay-backend/v/0.1.0).
 
 The Rust and Rune Windows beta follows the separate [Windows roadmap](docs/WINDOWS.md).
 

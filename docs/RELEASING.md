@@ -1,10 +1,10 @@
 # Releasing Relay
 
-Current release: **0.0.5**, published through the existing PyPI and npm Trusted Publishers. Fresh public registry installations and the shared native realtime workflow are recorded in [verification notes](VERIFICATION.md). The [GitHub release](https://github.com/nibir-ai/relay/releases/tag/v0.0.5) includes the CI-built wheel, source archive, npm tarball and checksums. Follow every gate below for subsequent releases.
+The [0.1.0 backend beta release plan](RELEASE-0.1.0.md) documents the current artifact and publication workflow. See the [verification notes](VERIFICATION.md) for published versions and fresh-consumer results. The 0.0.x workflow below is retained as a historical reference.
 
 Apache-2.0 distribution: `relay-backend`, import `relay_backend`, with legacy root-import compatibility. Includes native FastAPI testing, auth, statuses, optional automatic Git status sync, source attribution, response inspection, themes, branding, exports and local CLI. The Python package needs no Node runtime; a separate native npm package supports Node backends. Multipart, OAuth browser flows, public hosting, YAML/external refs and macOS/Linux desktop associations remain out of scope.
 
-## Artifacts and checks
+## 0.0.x artifacts and checks
 
 For 0.0.5, also run `python scripts/verify_upgrades.py` and the installed-wheel `scripts/verify_realtime_integrations.py --require-installed` gate. The backend wheel bundles `relay_team` from its canonical service source; the same `[realtime]` installation must run both the bridge and shared service without a second package. Check browser migration selection/conflicts, all themes, mobile widths and both exports before publishing.
 

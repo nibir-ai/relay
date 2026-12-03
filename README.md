@@ -72,7 +72,7 @@ Use your development setting to control installation:
 install_relay(app, enabled=settings.DEBUG)
 ```
 
-Install before wrapping FastAPI with Socket.IO. Application factories, custom OpenAPI generators, lifespan and proxy prefixes are covered in the [FastAPI integration guide](docs/FASTAPI.md). Alternatively, install the wheel attached to the [v0.0.5 release](https://github.com/nibir-ai/relay/releases/tag/v0.0.5).
+Install before wrapping FastAPI with Socket.IO. Application factories, custom OpenAPI generators, lifespan and proxy prefixes are covered in the [FastAPI integration guide](docs/FASTAPI.md). Alternatively, install the wheel attached to the [v0.1.0 release](https://github.com/nibir-ai/relay/releases/tag/v0.1.0).
 
 The distribution name is **relay-backend**. The import is **relay_backend** and the CLI is **relay**. Existing `from relay_agent import install_relay` integrations remain compatible. The `relay-agent` project on PyPI is unrelated.
 
@@ -131,11 +131,11 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 | **0.0.3** | Published on PyPI and npm | Native backend testing, auth, reports and opt-in Git status sharing. |
 | **0.0.4** | Published on PyPI and GitHub · 12 October 2026 | Guided setup, diagnostics, local handoff notes, contract-change explanations and reliable refresh. |
 | **0.0.5** | Published on PyPI and npm · 27 October 2026 | Authenticated realtime team statuses through an optional shared service. |
-| **0.1.0** | First beta · in development | Native Windows request workspace, repeatable backend testing and reviewed exports. |
+| **0.1.0** | [Backend beta](https://github.com/nibir-ai/relay/releases/tag/v0.1.0) · 3 December 2026 | Repeatable backend testing and reviewed exports. Windows follows a separate release track. |
 
 ### 0.1.0: first beta
 
-Relay moves from the 0.0.x alpha series to 0.1.0 beta. The new Windows workspace uses Rust and [Rune](https://github.com/anomalyco/rune) to send standalone requests without an account or a backend integration. Native FastAPI and Node integrations keep discovering endpoint definitions from backend code.
+Relay moves from the 0.0.x alpha series to 0.1.0 beta. The Windows beta workspace uses Rust and [Rune](https://github.com/anomalyco/rune) to send standalone requests without an account or a backend integration. Native FastAPI and Node integrations keep discovering endpoint definitions from backend code.
 
 - [ ] Verify the native workspace, request tabs, method and theme dropdowns, parameters, headers, body, per-tab auth, cancellation and response inspection in the Windows distribution.
 - [ ] Verify Postman v2 collection import. This first importer opens editable method and URL drafts for review. Parameters, headers, bodies, scripts and credentials require separate handling.
@@ -147,7 +147,7 @@ Relay moves from the 0.0.x alpha series to 0.1.0 beta. The new Windows workspace
 - [x] Extend Python/Node diagnostics for realtime configuration, project access and connectivity without exposing tokens or changing setup.
 - [x] Bound team-service REST inputs before JSON parsing, with streamed-body rejection and installed-wheel verification.
 - [x] Patch audited Node framework test dependency chains and verify clean installed consumers.
-- [ ] Verify upgrades from public 0.0.5, native FastAPI/Express/Fastify/Node HTTP consumers, auth isolation, both exports, offline testing, themes and narrow layouts before publication.
+- [x] Verify upgrades from public 0.0.5, native FastAPI/Express/Fastify/Node HTTP consumers, auth isolation, both exports, offline testing, themes and narrow layouts before publication.
 
 See the [0.1.0 release gates](docs/RELEASE-0.1.0.md) and the [Windows roadmap](docs/WINDOWS.md). The beta absorbs the planned 0.0.6 work. Check off each item after its acceptance checks pass.
 
@@ -162,7 +162,7 @@ See the [0.1.0 release gates](docs/RELEASE-0.1.0.md) and the [Windows roadmap](d
 - [x] Pass the public Python 3.11–3.13 and Node 22.13/24/26 compatibility matrices.
 - [x] Complete browser interaction checks across all five themes and desktop/mobile widths.
 
-Python 0.0.4 is published on PyPI, with wheel, source and Node 0.0.4 tarball assets on [GitHub](https://github.com/nibir-ai/relay/releases/tag/v0.0.4). npm upgrades directly from 0.0.3 to the current 0.0.5 release; the 0.0.4 tarball remains available as a historical artifact. See [guided setup and diagnostics](docs/SETUP.md), the [v0.0.4 plan](docs/RELEASE-0.0.4.md) and [verification notes](docs/VERIFICATION.md).
+Python 0.0.4 is published on PyPI, with wheel, source and Node 0.0.4 tarball assets on [GitHub](https://github.com/nibir-ai/relay/releases/tag/v0.0.4). npm skipped 0.0.4 and next published 0.0.5. The 0.0.4 tarball remains available as a historical artifact. See [guided setup and diagnostics](docs/SETUP.md), the [v0.0.4 plan](docs/RELEASE-0.0.4.md) and [verification notes](docs/VERIFICATION.md).
 
 ### 0.0.5 — realtime team statuses
 
