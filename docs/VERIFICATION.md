@@ -1,5 +1,19 @@
 # Release verification
 
+## Published backend 0.1.0 beta
+
+On 3 December 2026, source commit `b3636f8` produced the [GitHub prerelease](https://github.com/nibir-ai/relay/releases/tag/v0.1.0), including the CI-built Python wheel, source archive and npm tarball with SHA-256 checksums. Compatibility CI passed on Python 3.11, 3.12 and 3.13 and Node 22.13, 24 and 26. Local checks passed 164 Python tests (two platform skips), 115 frontend tests and 36 Node tests, plus the production build and TypeScript consumer checks.
+
+Fresh package installations ran native FastAPI, Express, Fastify and bare Node HTTP consumers. Chromium verified discovery, request execution, separate user and admin credentials, response inspection, session history restore and limits, and response checks. Both reviewed export formats excluded fixture credentials and selected fields and preserved exact large integers and duplicate JSON keys. The prepared report opened offline, as did a version-1 report generated with public 0.0.5. Keyboard checks passed across all five themes, including 320- and 390-pixel layouts without document-level overflow.
+
+Actual Python and npm 0.0.5 consumers upgraded in place to the accepted archives in local, automatic Git and realtime modes. Existing notes, status, contract metadata and workspaces survived. Realtime verification covered reader and project permissions, stale updates, offline API execution, cached restarts, reconnect recovery and reviewed migration of Git statuses.
+
+The security workflow and full Node dependency audit passed. The Python dependency audit checked 67 third-party versions and skipped two unpublished first-party versions at scan time.
+
+Trusted publishing ran for [PyPI](https://github.com/nibir-ai/relay/actions/runs/47041967905) and [npm](https://github.com/nibir-ai/relay/actions/runs/47042094640). Fresh unpinned public PyPI and npm installations resolved 0.1.0. The PyPI consumer passed asset loading, native discovery, user/admin auth, execution, validation and disabled-mode checks. The npm consumer passed CommonJS, ES modules, TypeScript, CLI, bundled assets and real execution, including verification of the patched bundled WebSocket dependency. The public realtime consumer passed reviewed Git migration, acknowledgements, updater attribution, conflicts, private notes, offline API testing, cached restarts and reconnects. Downloads from both public registries matched the accepted CI artifacts.
+
+The Windows beta has its own [release checks](WINDOWS.md).
+
 ## Windows beta documentation scope
 
 The documentation distinguishes the published backend workspace, the Electron alpha preview and the native Windows beta. Generated HTML, sitemap, robots rules, search data and headers use LF line endings. The Windows build passed checks for 29 HTML files and 233 searchable sections. The verifier rejected an injected CRLF file. Chromium at 390 pixels confirmed the Windows roadmap link, comparison-page scope and documentation search. All four IndexNow tests and eight search and redirect tests passed.
@@ -8,7 +22,7 @@ The documentation distinguishes the published backend workspace, the Electron al
 
 Escape, Cancel and Close now restore focus to Export after the review dialog closes. All 115 frontend tests passed, including the dismissal regression. Python wheel, source archive and npm tarball builds passed.
 
-Chromium exercised fresh wheel and npm tarball installs in FastAPI, Express, Fastify and bare Node HTTP. Each consumer discovered endpoints, sent separate user and admin credentials, checked a captured response and downloaded both reviewed formats. The downloads excluded fixture credentials, cookies and selected JSON fields while retaining an exact large integer and both duplicate keys. Each installed report preparer preserved the downloaded HTML bytes. The prepared report rendered in an offline browser context and its embedded data matched the JSON export. All four consumers also passed response-tab and export keyboard checks, history restore and the per-endpoint limit, and five-theme checks at 320 and 390 pixels without horizontal overflow. These checks used development archives. The versioned 0.1.0 artifacts still require a final acceptance run.
+Chromium exercised fresh wheel and npm tarball installs in FastAPI, Express, Fastify and bare Node HTTP. Each consumer discovered endpoints, sent separate user and admin credentials, checked a captured response and downloaded both reviewed formats. The downloads excluded fixture credentials, cookies and selected JSON fields while retaining an exact large integer and both duplicate keys. Each installed report preparer preserved the downloaded HTML bytes. The prepared report rendered in an offline browser context and its embedded data matched the JSON export. All four consumers also passed response-tab and export keyboard checks, history restore and the per-endpoint limit, and five-theme checks at 320 and 390 pixels without horizontal overflow. These checks used development archives. The backend beta entry above records the final acceptance run on versioned 0.1.0 artifacts.
 
 ## Native Windows environments
 
@@ -52,7 +66,7 @@ The redesigned Rune workspace has named requests, editable parameter and header 
 
 The locked Rust build and release build passed on Windows x64. Six tests exercised real loopback HTTP, Bearer/Basic/API-key headers, repeated query parameters, exact response text, non-followed redirects, cancellation, bounded Postman import and Rune controls at the minimum window size. The focused URL field has a regression check for Ctrl+Enter. The native development window completed a real HTTPS request and displayed its HTML as text, with status and timing in the response pane.
 
-The Windows distribution and backend packages still require the [0.1.0 release checks](RELEASE-0.1.0.md).
+The [0.1.0 release plan](RELEASE-0.1.0.md) tracks Windows distribution checks and backend verification separately.
 
 ## Windows packaging dependency audit
 

@@ -1,6 +1,6 @@
 # Backend acceptance checklist for Relay 0.1.0 beta
 
-The [0.1.0 beta plan](RELEASE-0.1.0.md) incorporates this work from the former 0.0.6 roadmap. Realtime diagnostics, session request history and response checks are implemented and verified in source. The public Python and npm baseline is 0.0.5.
+The [0.1.0 beta plan](RELEASE-0.1.0.md) incorporates this work from the former 0.0.6 roadmap. Realtime diagnostics, session request history and response checks are implemented and verified in source. The Python and npm upgrade baseline is the public 0.0.5 release.
 
 ## Outcome
 
@@ -33,7 +33,7 @@ Acceptance: switching endpoints, failures and peer status updates preserve curre
 
 ### 3. Lightweight response checks
 
-Response checks are implemented in the source tester below the response, closed by default. Configuration stays in the existing bounded tab draft cache; explicit evaluation never sends a request. Python and Node installed-package browser checks produced matching exact large-number outcomes. Reviewed exports and complete release verification remain pending.
+Response checks are implemented in the source tester below the response, closed by default. Configuration stays in the existing bounded tab draft cache; explicit evaluation never sends a request. Python and Node installed-package browser checks produced matching exact large-number outcomes. The final artifacts repeated those checks during beta acceptance.
 
 - [x] Support an expected HTTP status, JSON field existence/equality (for example `/data/role`) and an optional maximum response duration.
 - [x] Evaluate checks against a captured result and show pass/fail, expected value and observed value beside the response. Configuration and results stay session-local for this release.
@@ -44,13 +44,13 @@ Acceptance: the same inputs/results produce matching check outcomes in Python- a
 
 ### 4. Reviewed exports
 
-Reviewed exports include a captured-copy preview, JSON Pointer redaction, credential/header/URL handling, explicit body omissions and shared download serialization for both formats. Fresh FastAPI, Express, Fastify and bare Node HTTP consumer installations passed the reviewed download and offline report checks in Chromium. See the [verification notes](VERIFICATION.md) for the observed coverage. The final release checks still apply to the exact beta candidate.
+Reviewed exports include a captured-copy preview, JSON Pointer redaction, credential/header/URL handling, explicit body omissions and shared download serialization for both formats. Fresh FastAPI, Express, Fastify and bare Node HTTP consumer installations passed the reviewed download and offline report checks in Chromium. See the [verification notes](VERIFICATION.md) for the observed coverage. Beta acceptance repeated these checks on the exact release artifacts.
 
 - [x] Add a preview showing endpoint details, current request and captured response before downloading `.relay` or JSON.
 - [x] Omit configured auth secrets and mask sensitive headers by default. Let the developer review and redact selected request/response fields, with common token/password field suggestions.
 - [x] Generate both formats from the same reviewed payload. Redaction affects only the exported copy and preserves local drafts, auth and captured responses.
 - [x] Preserve untouched values, including large integers and duplicate JSON keys. Explain when unsupported, non-JSON or incomplete captures are omitted.
-- [ ] Retain support for existing version-1 exports and the offline report opener. New fields must be backward-compatible or use an explicitly documented format revision.
+- [x] Retain support for existing version-1 exports and the offline report opener. New fields must be backward-compatible or use an explicitly documented format revision.
 
 Acceptance: planted user/admin tokens, cookies and selected nested secrets are absent from both downloaded files and embedded report data. Tests cover case-insensitive header names, arrays, non-JSON bodies, empty and truncated responses, cancel/reopen and existing report opening. Suggestions are a review aid, not a promise to detect every possible secret.
 
@@ -60,23 +60,17 @@ Keep the response prominent, Execute easy to reach and Auth visible beside each 
 
 ## Release gates
 
-Upgrade verification defaults to published Python/npm 0.0.5. Its installed-artifact identity checks and native local status/note preservation passed on 3 November 2026. The broader upgrade gate below remains open until contract metadata, Git/realtime configuration and the complete consumer flows pass.
+See the [backend beta verification](VERIFICATION.md#published-backend-010-beta) for the final compatibility, upgrade, browser and registry results.
 
-The same consumer check now also verifies preserved contract fingerprints/review flags/changed sections and detection of a response-contract edit after upgrade without losing notes or manual progress. Python and Node passed locally; Git/realtime configuration and browser acceptance remain required.
-
-On 4 November, the realtime verifier also passed an in-place upgrade of public Python/npm 0.0.5 peers and their shared service during an outage. Membership configuration, the Git status file, cached contract/updater/revision and local notes were preserved; reconnect and a new live write passed. The full gate still includes automatic Git-mode upgrades and complete native browser/export acceptance.
-
-On 5 November, `scripts/verify_upgrades.py --git-mode` passed with public Python/npm 0.0.5 installations upgraded in place. Automatic status sharing retained the existing status file and local note, then published new statuses and Git updater attribution to a local bare remote. Application HEAD, branch, index, uncommitted edits and Git configuration stayed unchanged. CI runs this mode alongside the local upgrade check. Native browser/export acceptance and the final release sweep remain open.
-
-- [ ] Python, Node, frontend and protocol regression suites pass, alongside the strict build and TypeScript consumer checks.
-- [ ] Supported Python/Node compatibility matrices pass; fresh wheel/source/tarball installations need no consumer frontend build or repository checkout.
-- [ ] Upgrade actual public 0.0.5 installations in place, preserving notes, statuses, contract metadata, Git/realtime configuration and existing native integration calls.
-- [ ] Verify native FastAPI, Express, Fastify and Node HTTP discovery, separate user/admin auth, execution, response inspection and both export formats.
-- [ ] Verify two independent realtime peers, reader permissions, project isolation, stale updates, offline API testing, restart/reconnect and reviewed Git migration remain correct.
-- [ ] Browser checks cover history restore/limits, checks, reviewed exports, all five themes, keyboard access and 320/390-pixel layouts without document-level overflow.
-- [ ] Inspect public source, artifacts and documentation for credentials, private paths and development metadata; preserve third-party licenses and required notices.
-- [ ] Update illustrated guides, package READMEs, changelog and verification notes with observed results. Keep release ownership coordinated and inspect registry/tag state before publication.
-- [ ] Publish only after every gate passes; verify fresh unpinned public PyPI/npm installations and the public realtime workflow afterward. Do not treat an accepted upload as completed consumer verification.
+- [x] Python, Node, frontend and protocol regression suites pass, alongside the strict build and TypeScript consumer checks.
+- [x] Supported Python/Node compatibility matrices pass; fresh wheel/source/tarball installations need no consumer frontend build or repository checkout.
+- [x] Upgrade actual public 0.0.5 installations in place, preserving notes, statuses, contract metadata, Git/realtime configuration and existing native integration calls.
+- [x] Verify native FastAPI, Express, Fastify and Node HTTP discovery, separate user/admin auth, execution, response inspection and both export formats.
+- [x] Verify two independent realtime peers, reader permissions, project isolation, stale updates, offline API testing, restart/reconnect and reviewed Git migration remain correct.
+- [x] Browser checks cover history restore/limits, checks, reviewed exports, all five themes, keyboard access and 320/390-pixel layouts without document-level overflow.
+- [x] Inspect public source, artifacts and documentation for credentials, private paths and development metadata; preserve third-party licenses and required notices.
+- [x] Update illustrated guides, package READMEs, changelog and verification notes with observed results. Keep release ownership coordinated and inspect registry/tag state before publication.
+- [x] Publish only after every gate passes; verify fresh unpinned public PyPI/npm installations and the public realtime workflow afterward. Do not treat an accepted upload as completed consumer verification.
 
 ## Deferred
 
