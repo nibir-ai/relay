@@ -52,7 +52,7 @@ def main(require_installed=False, public_index=False, upgrade_from_public=False)
     assert node, "Node.js is required for the cross-runtime consumer check."
     version = tomllib.loads((ROOT / "apps/agent/pyproject.toml").read_text())["project"]["version"]
     names = {"python": "Python", "node": "Node"}
-    if not upgrade_from_public:
+    if not (public_index or upgrade_from_public):
         fixture_path = ROOT / "apps/agent/tests/fixtures/realtime-status.json"
         status_fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
         names = dict.fromkeys(names, status_fixture["status"]["actor_name"])
