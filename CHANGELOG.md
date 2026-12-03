@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix Node realtime sync when a team member's display name includes supplementary Unicode characters within the service's length limit.
+
 ## 0.1.0 backend beta — 3 December 2026
 
 - Restore recent requests and evaluate HTTP status, JSON fields and response time against a captured result.
