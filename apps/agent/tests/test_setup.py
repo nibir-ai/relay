@@ -65,6 +65,67 @@ def test_ambiguous_init_does_not_edit(tmp_path, text):
     assert file.read_text() == text
 
 
+@pytest.mark.parametrize("apply", [False, True])
+def test_init_guides_a_simple_factory_without_editing_or_importing(tmp_path, capsys, apply):
+    file = tmp_path / "entry.py"
+    source = (
+        'from fastapi import FastAPI as Service\n'
+        'raise RuntimeError("must never execute")\n'
+        'def create_app():\n'
+        '    api = Service()\n'
+        '    @api.get("/me")\n'
+        '    def me():\n'
+        '        return {"ok": True}\n'
+        '    return api\n'
+    ).encode()
+    file.write_bytes(source)
+    assert not initialize(tmp_path, apply=apply)
+    output = capsys.readouterr().out
+    assert "Factory candidate: entry.py (create_app). No source changes." in output
+    assert "Verify your startup command" in output
+    assert "install_relay(api)" in output
+    assert file.read_bytes() == source
+
+
+@pytest.mark.parametrize("source", [
+    "def create_app():\n    return FastAPI()\n",
+    "def create_app():\n    app = FastAPI()\n    if flag:\n        return None\n    return app\n",
+    "def create_app():\n    app = FastAPI()\n    app = wrap(app)\n    return app\n",
+    "def create_app(FastAPI):\n    app = FastAPI()\n    return app\n",
+    "def create_app():\n    app = FastAPI()\n    return app\ncreate_app = wrap(create_app)\n",
+    "@decorate\ndef create_app():\n    app = FastAPI()\n    return app\n",
+    "import relay_backend\ndef create_app():\n    app = FastAPI()\n    relay_backend.install_relay(app)\n    return app\n",
+])
+def test_init_skips_ambiguous_or_already_mounted_factory(tmp_path, capsys, source):
+    file = tmp_path / "entry.py"
+    source = ("from fastapi import FastAPI\n" + source).encode()
+    file.write_bytes(source)
+    assert not initialize(tmp_path, apply=True)
+    assert "Factory candidate:" not in capsys.readouterr().out
+    assert file.read_bytes() == source
+
+
+def test_init_does_not_pick_a_factory_when_another_app_exists(tmp_path, capsys):
+    entry = tmp_path / "factory.py"
+    source = "from fastapi import FastAPI\ndef create_app():\n    app = FastAPI()\n    return app\n"
+    entry.write_text(source)
+    other = tmp_path / "other.py"
+    other.write_text("from fastapi import FastAPI\napp = FastAPI()\n")
+    assert not initialize(tmp_path, apply=True)
+    assert "Factory candidate:" not in capsys.readouterr().out
+    assert entry.read_text() == source
+
+
+def test_init_checks_constructor_reassignment_in_the_candidate_file(tmp_path, capsys):
+    entry = tmp_path / "main.py"
+    source = "from fastapi import FastAPI as API\nAPI = other_factory\napp = API()\n"
+    entry.write_text(source)
+    (tmp_path / "other.py").write_text("from fastapi import FastAPI\n")
+    assert not initialize(tmp_path, apply=True)
+    assert "reassigned" in capsys.readouterr().out
+    assert entry.read_text() == source
+
+
 def test_doctor_only_fetches_schema_and_health_and_omits_secrets(tmp_path, monkeypatch):
     requests = []
     spec = {"openapi":"3.1.0","info":{"title":"private-example","version":"1"},"paths":{}}

@@ -185,6 +185,7 @@ Only status metadata goes to the shared service. API requests, credentials, loca
 ### Next backend beta
 
 - [x] Keep realtime status validation aligned across Python and Node. Verify that Unicode member names survive live updates, cached restarts and reconnects.
+- [x] Guide manual setup for simple FastAPI factories after identifying the source file and returned app.
 
 ### Later candidates
 

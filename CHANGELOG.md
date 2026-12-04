@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix Node realtime sync when a team member's display name includes supplementary Unicode characters within the service's length limit.
+- Show the source file, factory function and mount call for simple FastAPI application factories during guided setup.
 
 ## 0.1.0 backend beta — 3 December 2026
 

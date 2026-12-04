@@ -1,5 +1,11 @@
 # Release verification
 
+## FastAPI factory setup guidance
+
+Guided setup identifies the candidate file, factory function and local app in a simple FastAPI factory. Preview and `--apply` both preserved the factory source byte for byte. Tests covered aliases, nested route handlers, multiple apps, early returns, reassignment, decorators and an existing Relay import.
+
+In a fresh wheel installation, the CLI reported the expected candidate. After manually adding its suggested mount, Uvicorn launched the backend in factory mode. Relay served its bundled UI, discovered the endpoint and executed it with independent user and admin credentials. The public versions remain at 0.1.0.
+
 ## Realtime Unicode status records
 
 Node rejected status records from the team service when a valid member name fit the 128-code-point limit but occupied more than 128 UTF-16 code units. Python and Node now run the same status fixtures. They accept the boundary-length name, discard unrelated fields and reject names over the limit, invalid progress values, invalid fingerprints and unsafe revisions.
