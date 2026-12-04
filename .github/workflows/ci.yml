@@ -23,6 +23,10 @@ jobs:
           version: 11.25.0
       - run: pnpm install --frozen-lockfile
       - run: python -m pip install build twine -e "./apps/agent[realtime,test]" -e "./apps/team-service[test]"
+      - name: Prepare Rust web build tools
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
       - run: pnpm --dir apps/web test
       - name: Read the backend version
         id: version

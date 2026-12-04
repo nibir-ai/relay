@@ -17,6 +17,6 @@ Original geometry lives in [brand_assets.py](../scripts/brand_assets.py). Run `p
 
 Keep the horizontal logo's proportions. Leave clear space of at least one upright's width around its visible silhouette. Use the symbol at 16px or larger; use the complete lockup at 128px or larger. At small sizes, use the mark alone. Avoid adding glow, gradients, outlines, animation or extra enclosing tiles to the header logo.
 
-The light workspace uses a lavender navigation rail, an ink-colored primary action and a white reading surface. Endpoint cards pair color with a written HTTP method. Lavender marks GET, mint POST, apricot PUT, lilac PATCH and rose DELETE. The desktop collection board uses the same method colors. Saved dark themes retain their own contrast palette.
+New workspaces open in Midnight Glass, with a dark plum rail, translucent panels and pale iris accents. Saved theme preferences take precedence. The light workspace uses a lavender navigation rail, an ink-colored primary action and a white reading surface. Endpoint cards pair color with a written HTTP method. Lavender marks GET, mint POST, apricot PUT, lilac PATCH and rose DELETE. The desktop collection board uses the same method colors. Saved dark themes retain their own contrast palette.
 
 Use system sans for controls and headings, and monospace for paths, payloads and timing. The rounded, lowercase wordmark is drawn independently of either font. Keep the mark stationary. Motion belongs to opening an endpoint, a request in flight and the arrival of its response.

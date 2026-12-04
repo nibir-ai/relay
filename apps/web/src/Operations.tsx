@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, FolderOpen, LayoutGrid, Rows3, ChevronDown, ChevronsDownUp, ChevronsUpDown, LockKeyhole, Search, X } from "lucide-react";
-import { Method } from "./Explorer";
-import { progressLabels, progressValues } from "./progress";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { FolderOpen } from "lucide-react";
+import { Catalog } from "./wasm/workspace";
 import type { Endpoint, Progress, Snapshot, Workspace } from "./types";
 import OperationContract from "./OperationContract";
 import Handoff, { type NoteDraft } from "./Handoff";
@@ -43,247 +43,53 @@ export default function Operations({
   noteDrafts?: Map<string, NoteDraft>;
   saveNote?: (endpoint: Endpoint, note: string) => Promise<void>;
 }) {
-  const [mobileOverview, setMobileOverview] = useState(false);
-  const [layout, setLayout] = useState<"board" | "list">("board");
-  const [method, setMethod] = useState("all");
-  const [progress, setProgress] = useState<Progress | "all">("all");
-  const [collapsed, setCollapsed] = useState(new Set<string>());
-  const endpoints =
-    snapshot?.endpoints.filter(
-      (e) =>
-        `${e.method} ${e.path} ${e.summary} ${e.tags.join(" ")}`
-          .toLowerCase()
-          .includes(search.toLowerCase()) &&
-        (method === "all" || e.method === method) &&
-        (progress === "all" ||
-          (workspace.endpoints[e.id]?.progress ?? "done") === progress),
-    ) ?? [];
-  const groups = new Map<string, Endpoint[]>();
-  for (const endpoint of endpoints) {
-    const tag = endpoint.tags[0] ?? "Default";
-    const group = groups.get(tag);
-    if (group) group.push(endpoint);
-    else groups.set(tag, [endpoint]);
-  }
-  const allClosed = groups.size > 0 && [...groups.keys()].every((tag) => collapsed.has(tag));
-  function toggle(tag: string) {
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-      next.has(tag) ? next.delete(tag) : next.add(tag);
-      return next;
-    });
-  }
-  const active = endpoints.find((endpoint) => endpoint.id === selected && !collapsed.has(endpoint.tags[0] ?? "Default"));
-  useEffect(() => {
-    function resetNavigation() {
-      setMethod("all");
-      setProgress("all");
-      setCollapsed(new Set());
-      setSearch("");
-    }
-    window.addEventListener("hashchange", resetNavigation);
-    return () => window.removeEventListener("hashchange", resetNavigation);
-  }, [setSearch]);
+  const [visible, setVisible] = useState("");
+  const host = useRef<HTMLDivElement>(null);
+  const catalog = useRef<Catalog | null>(null);
+  const [slots, setSlots] = useState<{intro: Element; detail: Element} | null>(null);
+  const model = JSON.stringify({
+    selected, search, loading, ready: !!snapshot, writable: !busy && workspace.status_sync?.can_write !== false,
+    routes: (snapshot?.endpoints ?? []).map(e => ({
+      id: e.id, method: e.method, path: e.path, summary: e.summary, group: e.tags[0] ?? "Default",
+      tags: e.tags, status: workspace.endpoints[e.id]?.progress ?? "done",
+      protected: e.security.length > 0, auth: authModes[e.id] ?? "Workspace bearer",
+    })),
+  });
+  const action = useRef((event: string, id: string, value: string) => {});
+  action.current = (event, id, value) => {
+    if (event === "visible") { setVisible(id); return; }
+    if (event === "select") { select(id); return; }
+    if (event === "search") { setSearch(id); return; }
+    const endpoint = snapshot?.endpoints.find(e => e.id === id);
+    if (!endpoint) return;
+    if (event === "auth") authorize(endpoint);
+    if (event === "status") update(endpoint, value as Progress);
+  };
+  useLayoutEffect(() => {
+    const instance = new Catalog(host.current!, model,
+      (event: string, id: string, value: string) => action.current(event, id, value),
+      (intro: Element, detail: Element, input: HTMLInputElement) => {
+        searchRef.current = input;
+        setSlots({intro, detail});
+      });
+    catalog.current = instance;
+    return () => { catalog.current = null; instance.close(); instance.free(); };
+  }, []);
+  useLayoutEffect(() => { catalog.current?.update(model); }, [model]);
+  const active = snapshot?.endpoints.find(e => e.id === selected && e.id === visible);
+  const meta = active ? workspace.endpoints[active.id] : undefined;
   const inspectorTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (active && window.matchMedia?.("(max-width: 820px)").matches) inspectorTitle.current?.focus();
   }, [active?.id]);
-  const meta = active ? workspace.endpoints[active.id] : undefined;
-  const groupCount = new Set(snapshot?.endpoints.map(e => e.tags[0] ?? "Default")).size;
-  const counts = new Map<string, number>();
-  for (const endpoint of snapshot?.endpoints ?? []) {
-    counts.set(endpoint.method, (counts.get(endpoint.method) ?? 0) + 1);
-  }
-  return (
-    <div className={`api-workbench ${active ? "has-selection" : mobileOverview ? "show-board" : ""}`}>
-      <nav className="contract-index" aria-label="Endpoint catalog">
-        <button className="overview-link" aria-current={!active ? "page" : undefined} disabled={!snapshot?.endpoints.length} onClick={() => { select(""); setMobileOverview(true); }}>
-          <LayoutGrid size={16} aria-hidden="true" /> Overview
-        </button>
-        <h2 className="index-title"><FolderOpen size={18} aria-hidden="true" />Endpoints</h2>
-        <div className="operation-toolbar">
-          <label className="search">
-            <Search size={17} />
-            <input
-              ref={searchRef}
-              aria-label="Search endpoints"
-              placeholder="Search endpoints…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search ? (
-              <button aria-label="Clear search" onClick={() => setSearch("")}>
-                <X size={15} />
-              </button>
-            ) : (
-              <kbd>/</kbd>
-            )}
-          </label>
-          <select
-            aria-label="Filter by method"
-            value={method}
-            onChange={(e) => setMethod(e.target.value)}
-          >
-            <option value="all">All methods</option>
-            {["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].map(
-              (m) => (
-                <option key={m}>{m}</option>
-              ),
-            )}
-          </select>
-          <select
-            aria-label="Filter by progress"
-            value={progress}
-            onChange={(e) => setProgress(e.target.value as Progress | "all")}
-          >
-            <option value="all">All statuses</option>
-            {progressValues.map((p) => (
-              <option key={p} value={p}>
-                {progressLabels[p]}
-              </option>
-            ))}
-          </select>
-          <span className="operation-count">{endpoints.length} endpoints</span>
-          <button
-            className="secondary-button collapse-all"
-            disabled={!groups.size}
-            title={allClosed ? "Open all API categories" : "Close all API categories"}
-            onClick={() => {
-              if (!allClosed) select("");
-              setCollapsed((previous) => {
-                const next = new Set(previous);
-                for (const tag of groups.keys()) {
-                  if (allClosed) next.delete(tag);
-                  else next.add(tag);
-                }
-                return next;
-              });
-            }}
-          >
-            {allClosed ? <ChevronsUpDown size={16} /> : <ChevronsDownUp size={16} />}
-            {allClosed ? "Open all" : "Close all"}
-          </button>
-        </div>
-        {loading && !snapshot ? (
-          <div className="list-skeleton" aria-label="Loading API">
-            <span />
-            <span />
-            <span />
-          </div>
-        ) : !endpoints.length ? (
-          <div className="empty-list">
-            <h2>{snapshot ? "No matching endpoints" : "No API loaded"}</h2>
-            <p>
-              {snapshot
-                ? "Try another search or clear the filters."
-                : "Start your backend, then use Sync to load its OpenAPI contract."}
-            </p>
-            {snapshot && (
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  setSearch("");
-                  setMethod("all");
-                  setProgress("all");
-                }}
-              >
-                Clear filters
-              </button>
-            )}
-          </div>
-        ) : (
-          [...groups].map(([tag, routes]) => (
-            <section className="api-category" key={tag}>
-              <h2>
-                <button
-                  className="category-heading"
-                  aria-expanded={!collapsed.has(tag)}
-                  onClick={() => toggle(tag)}
-                >
-                  <span>
-                    {tag}
-                    <small>{routes.length}</small>
-                  </span>
-                  <ChevronDown
-                    size={18}
-                    className={collapsed.has(tag) ? "is-collapsed" : ""}
-                  />
-                </button>
-              </h2>
-              {!collapsed.has(tag) &&
-                routes.map((endpoint) => {
-                  const meta = workspace.endpoints[endpoint.id];
-                  const status = meta?.progress ?? "done";
-                  const open = selected === endpoint.id;
-                  return (
-                    <article
-                      className={`operation method-${endpoint.method.toLowerCase()} ${open ? "is-selected" : ""}`}
-                      key={endpoint.id}
-                    >
-                      <div className="operation-row">
-                        <button
-                          className="operation-toggle"
-                          aria-expanded={open}
-                          aria-controls={`operation-${encodeURIComponent(endpoint.id)}`}
-                          onClick={() => {
-                            select(open ? "" : endpoint.id);
-                          }}
-                        >
-                          <Method method={endpoint.method} />
-                          <span className="operation-heading" title={meta?.source?.created_by ? `Introduced by ${meta.source.created_by.name}` : undefined}>
-                            <code>{endpoint.path}</code>
-                          </span>
-                          <span className="operation-summary">
-                            {endpoint.summary}
-                          </span>
-                          <ChevronDown
-                            size={17}
-                            className={open ? "" : "is-collapsed"}
-                          />
-                        </button>
-                        <button
-                          className={`endpoint-auth-button ${authModes[endpoint.id] && authModes[endpoint.id] !== "Workspace bearer" ? "has-override" : ""}`}
-                          aria-label={`Configure auth for ${endpoint.method} ${endpoint.path}`}
-                          title={authModes[endpoint.id] ?? (endpoint.security.length ? "Authentication required" : "Use shared bearer or override for this endpoint")}
-                          onClick={() => authorize(endpoint)}
-                        >
-                          <LockKeyhole size={14} />
-                          {authModes[endpoint.id] === "None" ? "No auth" : authModes[endpoint.id] === "Bearer token" ? "Bearer" : authModes[endpoint.id] === "API key" ? "API key" : authModes[endpoint.id] === "Basic" ? "Basic" : "Auth"}
-                        </button>
-                        <label className={`progress-select ${status}`}>
-                          <span className={`progress-dot ${status}`} />
-                          <select
-                            aria-label={`Status for ${endpoint.method} ${endpoint.path}`}
-                            value={status}
-                            disabled={busy || workspace.status_sync?.can_write === false}
-                            title={workspace.status_sync?.can_write === false ? "Read-only project access" : undefined}
-                            onChange={(e) =>
-                              update(endpoint, e.target.value as Progress)
-                            }
-                          >
-                            {progressValues.map((p) => (
-                              <option key={p} value={p}>
-                                {progressLabels[p]}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      </div>
-                    </article>
-                  );
-                })}
-            </section>
-          ))
-        )}
-      </nav>
-      <div className="workspace-sheet">
-      {intro}
-      {active ? (
+  return <><div ref={host} className="rust-workspace" />
+    {slots && createPortal(intro, slots.intro)}
+    {slots && active && createPortal(
         <section className={`operation inspection-pane is-expanded method-${active.method.toLowerCase()}`}
           aria-label="Endpoint inspector" id={`operation-${encodeURIComponent(active.id)}`} key={active.id}>
           <button className="index-back secondary-button" onClick={() => {
             select("");
-            setMobileOverview(false);
+            catalog.current?.back();
             requestAnimationFrame(() => searchRef.current?.focus());
           }}>Back to endpoints</button>
           <header className="inspector-heading">
@@ -322,53 +128,6 @@ export default function Operations({
 
           </div>
         </section>
-      ) : snapshot && snapshot.endpoints.length > 0 ? (
-        <section className="contract-overview" aria-label="API overview">
-          <button className="index-back secondary-button" onClick={() => { setMobileOverview(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>Back to endpoints</button>
-          <header className="board-heading">
-            <div><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></div>
-            <div className="layout-control" role="group" aria-label="Catalog layout">
-              <button aria-pressed={layout === "board"} onClick={() => setLayout("board")}><LayoutGrid size={14} />Board</button>
-              <button aria-pressed={layout === "list"} onClick={() => setLayout("list")}><Rows3 size={14} />List</button>
-            </div>
-          </header>
-          <div className="overview-methods" role="group" aria-label="HTTP methods">
-            <button aria-pressed={method === "all"} onClick={() => setMethod("all")}>All methods</button>
-            {[...counts].map(([verb, count]) => <button key={verb} aria-pressed={method === verb}
-              aria-label={`Filter ${verb} endpoints`} onClick={() => setMethod(method === verb ? "all" : verb)}>
-              {verb}<span>{count}</span>
-            </button>)}
-          </div>
-          {!groups.size && <p className="empty-list">No endpoints match the current filters.</p>}
-          <div className={`group-directory layout-${layout}`}>
-            {[...groups].map(([tag, routes]) => {
-              function openRoute(id: string) {
-                setCollapsed(previous => { const next = new Set(previous); next.delete(tag); return next; });
-                select(id);
-              }
-              return <section key={tag} className="route-group">
-                <button className="board-group-title" aria-label={`Browse ${tag} endpoints`} onClick={() => openRoute(routes[0].id)}>
-                  <FolderOpen size={16} aria-hidden="true" /><strong>{tag}</strong><span>{routes.length}</span>
-                </button>
-                <div className="route-cards">
-                  {routes.map(route => {
-                    const status = workspace.endpoints[route.id]?.progress ?? "done";
-                    return <button className={`route-preview method-${route.method.toLowerCase()}`} key={route.id}
-                      aria-label={`Inspect ${route.method} ${route.path}`} onClick={() => openRoute(route.id)}>
-                      <span className="card-method"><Method method={route.method} /><ArrowUpRight size={15} aria-hidden="true" /></span>
-                      <strong>{route.summary || route.path}</strong>
-                      <code>{route.path}</code>
-                      <span className="card-state"><i className={`progress-dot ${status}`} />{progressLabels[status]}
-                        {route.security.length > 0 && <LockKeyhole size={12} aria-label="Authentication required" />}</span>
-                    </button>;
-                  })}
-                </div>
-              </section>;
-            })}
-          </div>
-        </section>
-      ) : null}
-      </div>
-    </div>
-  );
+    , slots.detail)}
+  </>;
 }

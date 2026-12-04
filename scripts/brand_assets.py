@@ -6,9 +6,9 @@ OUT = ROOT / "apps/web/public/brand"
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Two plug housings follow the upper stroke and diagonal leg of an R.
-TOP = "M5 4h17a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"
-LEG = "M11.5 26.5l4.4-5.1a2.6 2.6 0 0 1 3.7-.3l13.7 11.5a2.6 2.6 0 0 1 .3 3.6l-2.3 2.7a2.6 2.6 0 0 1-3.7.3L12 29.6a2.1 2.1 0 0 1-.5-3.1Z"
-CABLE = "M27 9.5c12 0 11 10.1.2 11.3l-8.3.9c-4.8.5-7.6 2.1-6.8 5"
+TOP = "M6 3.5h14.8a3.8 3.8 0 0 1 3.8 3.8v3.4a3.8 3.8 0 0 1-3.8 3.8H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"
+LEG = "M14.5 21.7a2.8 2.8 0 0 1 3.9-.3L33 33.6a2.2 2.2 0 0 1 .2 3.1l-2.2 2.5a2.2 2.2 0 0 1-3.1.2L13.5 27.2a2.8 2.8 0 0 1-.3-3.9Z"
+CABLE = "M26.4 9c9.8 0 10.1 11.3-.3 11.3H16c-6.1 0-9.8 3.5-9.8 9.2v4.8M8 25.2c1.6-2.8 4-3.3 7.1-.7"
 # Drawn as single strokes with open counters so the wordmark survives small sizes.
 WORD = (
     "M6 32V13m0 10c0-7 4-11 11-11 "
@@ -25,8 +25,8 @@ def svg(viewbox, content, label):
 
 def mark(fill):
     return (
-        f'<path d="{CABLE}" fill="none" stroke="{fill}" stroke-width="2.8" stroke-linecap="round"/>'
-        f'<path d="{TOP} {LEG} M24 6h3a1 1 0 0 1 1 1v5h-4z" fill="{fill}"/>'
+        f'<path d="{CABLE}" fill="none" stroke="{fill}" stroke-width="3.4" stroke-linecap="round"/>'
+        f'<path d="{TOP} {LEG} M24 6.2h2.4a1 1 0 0 1 1 1v3.7a1 1 0 0 1-1 1H24z" fill="{fill}"/>'
     )
 
 

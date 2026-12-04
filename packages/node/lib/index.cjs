@@ -80,7 +80,7 @@ function relay(options = {}) {
       if (req.headers.origin && req.headers.origin!==origin || req.headers['sec-fetch-site'] && !['none','same-origin'].includes(req.headers['sec-fetch-site'])) throw new RelayError(403,'Untrusted browser origin.');
       res.setHeader('Cache-Control','no-store'); res.setHeader('X-Content-Type-Options','nosniff');
       res.setHeader('Referrer-Policy','no-referrer'); res.setHeader('X-Frame-Options','DENY');
-      res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'");
+      res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'");
       if (req.method!=='GET' && req.method!=='HEAD' && (req.headers.origin!==origin || !csrf(req.headers['x-relay-csrf'],token))) throw new RelayError(403,'Local session expired or CSRF check failed. Reload Relay.');
       if (!started) { started=true; sync?.start(); }
       const base=target || origin;
@@ -136,7 +136,7 @@ function relay(options = {}) {
       try { decoded=decodeURIComponent(route); } catch { throw new RelayError(400,'Invalid asset path.'); }
       const file=path.resolve(STATIC,'.'+decoded);
       if (!file.startsWith(STATIC+path.sep) || decoded.includes('\\') || !fs.existsSync(file) || !fs.statSync(file).isFile()) throw new RelayError(404,'Not found.');
-      const mime={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.html':'text/html','.png':'image/png'}[path.extname(file)] || 'application/octet-stream';
+      const mime={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.wasm':'application/wasm','.woff2':'font/woff2','.html':'text/html','.png':'image/png'}[path.extname(file)] || 'application/octet-stream';
       res.setHeader('Content-Type',mime); if (req.method==='HEAD') return res.end();
       const stream=fs.createReadStream(file); stream.on('error',()=>res.destroy()); stream.pipe(res);
     } catch (error) {

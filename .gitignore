@@ -21,3 +21,5 @@ apps/agent/relay_team/
 apps/desktop/dist/
 apps/desktop/out/
 apps/desktop-native/target/
+apps/web/src/wasm/
+apps/web/rust/target/
