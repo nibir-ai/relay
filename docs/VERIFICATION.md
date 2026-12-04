@@ -1,5 +1,11 @@
 # Release verification
 
+## Native Windows auth profiles
+
+All 24 locked Rust tests passed in both debug and optimized modes. The development window sent independent Bearer, Basic and API key requests to a loopback server. Tests confirmed that only explicitly remembered profiles reopen and that a damaged credential file stays intact.
+
+An unpacked optimized build with Rune's input replay enabled restored the saved workspace. The admin request returned 403 before profile selection and 200 after selection. The app blocked the changed origin before sending, and the admin request returned 403 after removal and again after relaunch. The standard optimized executable also launched and displayed the restored workspace. Windows declined foreground activation for that build, so the full interactive check of the standard distribution remains open.
+
 ## FastAPI factory setup guidance
 
 Guided setup identifies the candidate file, factory function and local app in a simple FastAPI factory. Preview and `--apply` both preserved the factory source byte for byte. Tests covered aliases, nested route handlers, multiple apps, early returns, reassignment, decorators and an existing Relay import.

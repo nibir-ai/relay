@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     Draft, Pair, TextEdit,
+    auth_profiles::{MAX_PROFILES, Profile},
     environments::{self, Environment, SavedEnvironment, Selection},
     transport::METHODS,
 };
@@ -14,6 +15,13 @@ pub const MAX_DRAFTS: usize = 12;
 const MAX_JSON: usize = 8 * 1024 * 1024;
 const MAX_FILE: usize = MAX_JSON + 64 * 1024;
 const SCHEMA: u32 = 1;
+const PROFILES_JSON_LIMIT: usize = 1024 * 1024;
+
+#[derive(Deserialize, Serialize)]
+struct ProfileVault<T> {
+    schema: u32,
+    profiles: Vec<T>,
+}
 
 #[derive(Deserialize, Serialize)]
 pub struct SavedWorkspace {
@@ -225,13 +233,71 @@ impl WorkspaceStore {
             return Err("The workspace exceeds the 8 MiB save limit.");
         }
         let ciphertext = protect(&json)?;
-        let write_error = |_| "Save failed. Your last saved workspace is unchanged.";
-        let mut temporary = tempfile::NamedTempFile::new_in(&self.dir).map_err(write_error)?;
-        temporary.write_all(&ciphertext).map_err(write_error)?;
-        temporary.as_file().sync_all().map_err(write_error)?;
-        temporary
-            .persist(self.dir.join("workspace.dat"))
+        self.write_protected("workspace.dat", &ciphertext)
             .map_err(|_| "Save failed. Your last saved workspace is unchanged.")?;
+        Ok(())
+    }
+
+    pub fn load_profiles(&self) -> Result<Vec<Profile>, &'static str> {
+        const ERROR: &str = "Saved auth profiles could not be opened. Their file was kept.";
+        const LIMIT: u64 = (PROFILES_JSON_LIMIT + 64 * 1024) as u64;
+        let file = match File::open(self.dir.join("auth-profiles.dat")) {
+            Ok(file) => file,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(_) => return Err(ERROR),
+        };
+        let mut bytes = Vec::new();
+        file.take(LIMIT + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| ERROR)?;
+        if bytes.len() as u64 > LIMIT {
+            return Err(ERROR);
+        }
+        let json = unprotect(&bytes).map_err(|_| ERROR)?;
+        if json.len() > PROFILES_JSON_LIMIT {
+            return Err(ERROR);
+        }
+        let mut vault: ProfileVault<Profile> = serde_json::from_slice(&json).map_err(|_| ERROR)?;
+        let mut names = std::collections::HashSet::new();
+        if vault.schema != SCHEMA
+            || vault.profiles.len() > MAX_PROFILES
+            || vault
+                .profiles
+                .iter()
+                .any(|profile| !profile.valid() || !names.insert(profile.name.to_ascii_lowercase()))
+        {
+            return Err(ERROR);
+        }
+        for profile in &mut vault.profiles {
+            profile.remembered = true;
+        }
+        Ok(vault.profiles)
+    }
+
+    pub fn save_profiles<'a>(
+        &self,
+        profiles: impl Iterator<Item = &'a Profile>,
+    ) -> Result<(), &'static str> {
+        const ERROR: &str =
+            "Windows could not save the auth profiles. Previous settings were kept.";
+        let json = serde_json::to_vec(&ProfileVault {
+            schema: SCHEMA,
+            profiles: profiles.collect(),
+        })
+        .map_err(|_| ERROR)?;
+        if json.len() > PROFILES_JSON_LIMIT {
+            return Err("The auth profiles exceed their save limit.");
+        }
+        let ciphertext = protect(&json).map_err(|_| ERROR)?;
+        self.write_protected("auth-profiles.dat", &ciphertext)
+            .map_err(|_| ERROR)
+    }
+
+    fn write_protected(&self, name: &str, ciphertext: &[u8]) -> io::Result<()> {
+        let mut temporary = tempfile::NamedTempFile::new_in(&self.dir)?;
+        temporary.write_all(ciphertext)?;
+        temporary.as_file().sync_all()?;
+        temporary.persist(self.dir.join(name))?;
         Ok(())
     }
 }
@@ -261,6 +327,152 @@ fn unprotect(_: &[u8]) -> Result<Vec<u8>, &'static str> {
 #[cfg(all(windows, test))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn profile_choices_stay_per_tab_and_only_remembered_credentials_reopen() {
+        use crate::{State, transport::Auth, workspace};
+        use rune::{Env, Runtime};
+
+        let directory = tempfile::tempdir().unwrap();
+        let store = WorkspaceStore::open(directory.path()).unwrap();
+        let mut state = State::open_workspace(Ok(store));
+        state.draft_mut().url = TextEdit::new("https://example.test/api");
+        let mut admin = Draft::new(2);
+        admin.url = TextEdit::new("https://example.test/admin");
+        state.drafts.push(admin);
+        let mut runtime = Runtime::new(state, workspace::view, (640.0, 490.0), Env::new(true, 2.0));
+        runtime.frame(0.0);
+        let click = |runtime: &mut Runtime<State>, key: &str| {
+            let (x, y) = runtime
+                .find(key)
+                .unwrap_or_else(|| panic!("{key} is visible"));
+            runtime.pointer_down(x, y);
+            runtime.pointer_up(x, y);
+            // Settle the dropdown animation before the next click.
+            runtime.frame(0.25);
+            runtime.frame(0.25);
+        };
+        for (id, name, option, identity, secret) in [
+            (1, "User", 1, "", "fixture-user"),
+            (2, "Admin", 2, "fixture-admin", "fixture-password"),
+        ] {
+            click(&mut runtime, &format!("request-{id}"));
+            click(&mut runtime, "edit-Auth");
+            assert_eq!(runtime.state.editor, "Auth");
+            click(&mut runtime, "auth-trigger");
+            assert_eq!(runtime.state.menu, Some("auth"));
+            click(&mut runtime, &format!("option{option}"));
+            if !identity.is_empty() {
+                click(&mut runtime, "identity");
+                runtime.paste(identity);
+            }
+            click(&mut runtime, "secret");
+            runtime.paste(secret);
+            click(&mut runtime, "profile-name");
+            runtime.paste(name);
+            click(&mut runtime, "add-auth-profile");
+            assert_eq!(runtime.state.draft().profile.as_deref(), Some(name));
+            assert!(runtime.state.draft().secret.text.is_empty());
+            assert!(!runtime.state.profiles[(id - 1) as usize].remembered);
+        }
+        click(&mut runtime, "remember-profile");
+        assert!(runtime.state.profiles[1].remembered);
+        click(&mut runtime, "request-1");
+        assert!(matches!(
+            runtime.state.prepare().unwrap().0.auth, Auth::Bearer(token) if token == "fixture-user"
+        ));
+        runtime.state.draft_mut().url = TextEdit::new("https://other.test/api");
+        assert!(runtime.state.prepare().is_err());
+        runtime.state.send();
+        assert!(runtime.state.active.is_none());
+        click(&mut runtime, "request-2");
+        assert!(matches!(
+            runtime.state.prepare().unwrap().0.auth,
+            Auth::Basic(user, pass) if user == "fixture-admin" && pass == "fixture-password"
+        ));
+        runtime.state.save_workspace();
+        let vault_path = directory.path().join("auth-profiles.dat");
+        let vault = fs::read(&vault_path).unwrap();
+        let workspace =
+            unprotect(&fs::read(directory.path().join("workspace.dat")).unwrap()).unwrap();
+        for fixture in ["fixture-user", "fixture-admin", "fixture-password"] {
+            assert!(
+                !vault
+                    .windows(fixture.len())
+                    .any(|bytes| bytes == fixture.as_bytes())
+            );
+            assert!(
+                !workspace
+                    .windows(fixture.len())
+                    .any(|bytes| bytes == fixture.as_bytes())
+            );
+        }
+        assert!(!String::from_utf8_lossy(&unprotect(&vault).unwrap()).contains("fixture-user"));
+        drop(runtime);
+
+        let store = WorkspaceStore::open(directory.path()).unwrap();
+        let state = State::open_workspace(Ok(store));
+        let mut runtime = Runtime::new(state, workspace::view, (640.0, 490.0), Env::new(true, 2.0));
+        runtime.frame(0.0);
+        assert_eq!(runtime.state.profiles.len(), 1);
+        assert!(
+            runtime
+                .state
+                .drafts
+                .iter()
+                .all(|draft| draft.profile.is_none())
+        );
+        click(&mut runtime, "request-2");
+        click(&mut runtime, "edit-Auth");
+        click(&mut runtime, "auth-profile-trigger");
+        click(&mut runtime, "option1");
+        click(&mut runtime, "remember-profile");
+        assert!(
+            runtime
+                .state
+                .store
+                .as_ref()
+                .unwrap()
+                .load_profiles()
+                .unwrap()
+                .is_empty()
+        );
+        assert!(!runtime.state.profiles[0].remembered);
+        click(&mut runtime, "remember-profile");
+        click(&mut runtime, "remove-profile");
+        assert!(runtime.state.profiles.is_empty());
+        assert!(runtime.state.draft().profile.is_none());
+        assert!(
+            runtime
+                .state
+                .store
+                .as_ref()
+                .unwrap()
+                .load_profiles()
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn corrupt_profile_storage_preserves_ciphertext_and_disallows_writes() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("auth-profiles.dat");
+        fs::write(&path, b"fixture damaged protected data").unwrap();
+        let mut state = crate::State::open_workspace(WorkspaceStore::open(directory.path()));
+        state.profiles.push(Profile {
+            name: "User".into(),
+            origin: "https://example.test".into(),
+            auth: crate::transport::Auth::Bearer("fixture-token".into()),
+            remembered: false,
+        });
+        state.choose_profile("User");
+        state.remember_profile();
+        assert!(!state.profiles[0].remembered);
+        assert!(!state.profile_status.is_empty());
+        assert_eq!(fs::read(path).unwrap(), b"fixture damaged protected data");
+        assert!(state.store.is_some());
+    }
 
     #[test]
     fn saved_workspace_round_trips_without_session_auth_and_is_encrypted() {

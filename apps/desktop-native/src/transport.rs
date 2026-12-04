@@ -1,4 +1,5 @@
 use reqwest::{Client, Method, Url, header};
+use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
 
@@ -6,11 +7,23 @@ pub const BODY_LIMIT: usize = 2 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(30);
 pub const METHODS: &[&str] = &["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
 
+#[derive(Clone, Deserialize, Serialize)]
 pub enum Auth {
     None,
     Bearer(String),
     Basic(String, String),
     ApiKey(String, String),
+}
+
+impl Auth {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::None => "None",
+            Self::Bearer(_) => "Bearer",
+            Self::Basic(_, _) => "Basic",
+            Self::ApiKey(_, _) => "API key",
+        }
+    }
 }
 
 pub struct Request {
@@ -95,6 +108,35 @@ pub fn request_url(raw: &str, query: &[(String, String)]) -> Result<Url, String>
     Ok(url)
 }
 
+pub fn request_origin(raw: &str) -> Result<String, String> {
+    Ok(request_url(raw, &[])?.origin().ascii_serialization())
+}
+
+pub fn validate_profile_auth(auth: &Auth) -> Result<(), String> {
+    let mut headers = header::HeaderMap::new();
+    match auth {
+        Auth::Bearer(token) if !token.trim().is_empty() && token.len() <= 8192 => insert_header(
+            &mut headers,
+            "Authorization",
+            &format!("Bearer {}", token.trim()),
+        ),
+        Auth::Basic(user, secret) if !user.is_empty() => validate_basic(user, secret),
+        Auth::ApiKey(name, secret)
+            if !secret.trim().is_empty() && name.len().saturating_add(secret.len()) <= 8192 =>
+        {
+            insert_header(&mut headers, name, secret)
+        }
+        _ => Err("Enter authentication details under 8 KiB to create a profile.".into()),
+    }
+}
+
+fn validate_basic(user: &str, password: &str) -> Result<(), String> {
+    if user.contains(':') || user.len().saturating_add(password.len()) > 8192 {
+        return Err("Use a Basic username without a colon and credentials under 8 KiB.".into());
+    }
+    Ok(())
+}
+
 pub fn execute(request: Request, mut cancel: oneshot::Receiver<()>) -> Result<Response, String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -142,11 +184,7 @@ async fn send(request: Request) -> Result<Response, String> {
             &format!("Bearer {}", token.trim()),
         )?,
         Auth::Basic(user, password) => {
-            if user.contains(':') || user.len().saturating_add(password.len()) > 8192 {
-                return Err(
-                    "Use a Basic username without a colon and credentials under 8 KiB.".into(),
-                );
-            }
+            validate_basic(&user, &password)?;
             outgoing = outgoing.basic_auth(user, Some(password));
         }
         Auth::ApiKey(name, value) => insert_header(&mut headers, &name, &value)?,

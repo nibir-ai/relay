@@ -139,6 +139,7 @@ Relay moves from the 0.0.x alpha series to 0.1.0 beta. The Windows beta workspac
 
 - [ ] Verify the native workspace, request tabs, method and theme dropdowns, parameters, headers, body, per-tab auth, cancellation and response inspection in the Windows distribution.
 - [ ] Verify Postman v2 collection import. This first importer opens editable method and URL drafts for review. Parameters, headers, bodies, scripts and credentials require separate handling.
+- [x] Add standalone Windows auth profiles with separate per-tab selection and optional Windows-protected storage.
 - [ ] Verify clean Windows installation, upgrade and uninstall, keyboard access, display scaling, local storage boundaries and reviewed exports before distributing an installer.
 
 - [x] Add bounded, session-only request history with explicit restore and clear actions; never replay automatically or persist credentials.
