@@ -760,6 +760,9 @@ fn shortcut(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
 }
 
 fn main() {
+    if rune::set_app_icon(include_bytes!("../assets/relay-icon.png")).is_err() {
+        eprintln!("Unable to load the Relay window icon.");
+    }
     rune::run(AppSpec {
         min_size: Some((640.0, 490.0)),
         setup: Some(|state: &mut State, waker| {
