@@ -117,12 +117,14 @@ it("renders generated inputs and inspects genuine non-2xx responses without mark
   fireEvent.click(screen.getByRole("button", { name: /Execute request/ }));
   expect(await screen.findByText("401 Unauthorized")).toBeInTheDocument();
   expect(screen.getByLabelText("Endpoint progress")).toHaveValue("done");
-  fireEvent.click(screen.getByRole("button", { name: "Focus response" }));
+  fireEvent.click(screen.getByRole("button", { name: "Response" }));
+  expect(screen.getByRole("button", { name: "Response" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByLabelText("email")).not.toBeVisible();
   expect(screen.getByRole("tabpanel", { name: "Body response" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Wrap lines" }));
   expect(screen.getByRole("tabpanel", { name: "Body response" })).toHaveClass("wrap-lines");
-  fireEvent.click(screen.getByRole("button", { name: "Back to request" }));
+  fireEvent.click(screen.getByRole("button", { name: "Request" }));
+  expect(api.execute).toHaveBeenCalledTimes(1);
   expect(screen.getByLabelText("email")).toBeVisible();
   expect(screen.getByLabelText("email")).toHaveValue("alex@example.com");
 });

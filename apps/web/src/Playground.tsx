@@ -12,8 +12,6 @@ import {
   FileText,
   KeyRound,
   Code2,
-  Maximize2,
-  Minimize2,
   Download,
 } from "lucide-react";
 import { api } from "./api";
@@ -417,39 +415,46 @@ export default function Playground({
           </p>
         </div>
       )}
-      <div className="url-bar">
-        <Method method={endpoint.method} />
-        <code>
-          <span>{health.base_url}</span>
-          {endpoint.path}
-        </code>
-        <button
-          className="icon-button"
-          aria-label="Copy request URL"
-          onClick={() => {
-            try { void copy(requestUrl(endpoint, values, health.base_url), "url"); }
-            catch (err) { setError(err instanceof Error ? err.message : "Check request parameters."); }
-          }}
-        >
-          {copied === "url" ? <Check size={15} /> : <Copy size={15} />}
-        </button>
-        <details className="export-menu" ref={exportMenu} onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) event.currentTarget.open = false;
-        }} onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
-          <summary className="secondary-button"><Download size={15} /> Export <ChevronDown size={13} /></summary>
-          <div className="export-options">
-            {(["relay", "json"] as const).map((format) => <button key={format} onClick={() => {
-              try { setExportCapture({value:structuredClone(endpointExport({ endpoint, snapshot, baseUrl: health.base_url, values, body, mediaType, headerText, progress, response, responseAt })),secrets:[...new Set([auth.token,secret,...exportSecrets,...requestHeaderSecrets(headerText)])],format}); }
-              catch (err) { setError(err instanceof Error ? err.message : "Export failed. Please try again."); }
-              if (exportMenu.current) exportMenu.current.open = false;
-              exportMenu.current?.querySelector("summary")?.focus();
-            }}><strong>{format === "relay" ? "Relay (.relay)" : "JSON (.json)"}</strong><span>{format === "relay" ? "Offline browser report" : "Structured export data"}</span></button>)}
-          </div>
-        </details>
-        <button className="execute-button" onClick={() => void execute()} disabled={running} title="Ctrl / ⌘ + Enter">
-          <Play size={14} fill="currentColor" />
-          {running ? "Executing…" : "Execute request"}
-        </button>
+      <div className="exchange-toolbar">
+        <div className="exchange-switch" role="group" aria-label="Workbench view" data-running={running}>
+          <img src="./brand/connection-cable.svg" width="118" height="118" alt="" />
+          <button type="button" aria-pressed={!responseFocused} onClick={() => setResponseFocused(false)}>Request</button>
+          <button type="button" aria-pressed={responseFocused} onClick={() => setResponseFocused(true)}>Response</button>
+        </div>
+        <div className="url-bar">
+          <Method method={endpoint.method} />
+          <code>
+            <span>{health.base_url}</span>
+            {endpoint.path}
+          </code>
+          <button
+            className="icon-button"
+            aria-label="Copy request URL"
+            onClick={() => {
+              try { void copy(requestUrl(endpoint, values, health.base_url), "url"); }
+              catch (err) { setError(err instanceof Error ? err.message : "Check request parameters."); }
+            }}
+          >
+            {copied === "url" ? <Check size={15} /> : <Copy size={15} />}
+          </button>
+          <details className="export-menu" ref={exportMenu} onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) event.currentTarget.open = false;
+          }} onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>
+            <summary className="secondary-button"><Download size={15} /> Export <ChevronDown size={13} /></summary>
+            <div className="export-options">
+              {(["relay", "json"] as const).map((format) => <button key={format} onClick={() => {
+                try { setExportCapture({value:structuredClone(endpointExport({ endpoint, snapshot, baseUrl: health.base_url, values, body, mediaType, headerText, progress, response, responseAt })),secrets:[...new Set([auth.token,secret,...exportSecrets,...requestHeaderSecrets(headerText)])],format}); }
+                catch (err) { setError(err instanceof Error ? err.message : "Export failed. Please try again."); }
+                if (exportMenu.current) exportMenu.current.open = false;
+                exportMenu.current?.querySelector("summary")?.focus();
+              }}><strong>{format === "relay" ? "Relay (.relay)" : "JSON (.json)"}</strong><span>{format === "relay" ? "Offline browser report" : "Structured export data"}</span></button>)}
+            </div>
+          </details>
+          <button className="execute-button" onClick={() => void execute()} disabled={running} title="Ctrl / ⌘ + Enter">
+            <Play size={14} fill="currentColor" />
+            {running ? "Executing…" : "Execute request"}
+          </button>
+        </div>
       </div>
       {exportCapture && <ExportReviewPanel capture={exportCapture} close={() => { setExportCapture(null); exportMenu.current?.querySelector("summary")?.focus(); }}/>}
       <div className={`tester-grid${responseFocused ? " response-focused" : ""}`}>
@@ -822,10 +827,6 @@ export default function Playground({
             <div className="terminal-titlebar">
               <span className="terminal-lights" aria-hidden="true"><i /><i /><i /></span>
               <code className="terminal-title" title={`${endpoint.method} ${endpoint.path}`}>{endpoint.method} {endpoint.path}</code>
-              <button className="secondary-button response-focus" aria-pressed={responseFocused} onClick={() => setResponseFocused((value) => !value)}>
-                {responseFocused ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-                {responseFocused ? "Back to request" : "Focus response"}
-              </button>
             </div>
             <div className="response-heading">
               {response ? (
@@ -920,7 +921,7 @@ export default function Playground({
               </>
             ) : (
               <div className="response-empty">
-                {running ? <Terminal size={23} /> : <img src="./brand/relay-exchange.png" width="132" height="66" alt="" />}
+                <Terminal size={23} aria-hidden="true" />
                 <h3>{running ? "Waiting for your API…" : "No response yet"}</h3>
                 <p>
                   {running

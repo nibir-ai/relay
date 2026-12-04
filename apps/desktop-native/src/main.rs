@@ -220,7 +220,6 @@ struct State {
     editor: &'static str,
     response_view: ResponseView,
     response_focused: bool,
-    exchange_art: Option<rune::Image>,
     job: Latest<(u64, String, Result<Response, String>)>,
     active: Option<(u64, Option<oneshot::Sender<()>>)>,
     history: Vec<RecentResult>,
@@ -253,7 +252,6 @@ impl Default for State {
             editor: EDITORS[0],
             response_view: ResponseView::Body,
             response_focused: false,
-            exchange_art: None,
             job: Latest::default(),
             active: None,
             history: Vec::new(),
@@ -761,9 +759,6 @@ fn main() {
     rune::run(AppSpec {
         min_size: Some((640.0, 490.0)),
         setup: Some(|state: &mut State, waker| {
-            let cache = rune::ImageCache::new(waker.clone());
-            state.exchange_art =
-                Some(cache.load(&include_bytes!("../../web/public/brand/relay-exchange.png")[..]));
             state.job.set_waker(waker);
         }),
         poll: Some(|state: &mut State, _, _| state.poll()),
@@ -924,6 +919,10 @@ mod tests {
         for _ in 0..5 {
             press(&mut runtime, Key::Tab);
         }
+        assert_focus(&runtime, "show-request");
+        press(&mut runtime, Key::Tab);
+        assert_focus(&runtime, "focus-response");
+        press(&mut runtime, Key::Tab);
         assert_focus(&runtime, "method-trigger");
         press(&mut runtime, Key::Enter);
         assert_eq!(runtime.state.menu, Some("method"));
@@ -1160,6 +1159,12 @@ mod tests {
         runtime.paste("https://example.test/items");
         click(&mut runtime, "focus-response");
         assert!(runtime.find("url").is_none());
+        click(&mut runtime, "focus-response");
+        assert!(runtime.find("url").is_none());
+        click(&mut runtime, "show-request");
+        assert!(runtime.find("url").is_some());
+        assert!(runtime.state.active.is_none());
+        click(&mut runtime, "focus-response");
         press(&mut runtime, Key::Escape);
         assert!(runtime.find("url").is_some());
         assert_eq!(runtime.state.draft().url.text, "https://example.test/items");

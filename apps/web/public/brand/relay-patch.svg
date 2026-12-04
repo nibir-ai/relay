@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="100" viewBox="0 0 180 100">
+  <defs>
+    <linearGradient id="shell" x2=".35" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#eff6ff"/><stop offset=".46" stop-color="#b7ceff"/>
+      <stop offset="1" stop-color="#638cff"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linejoin="round">
+    <path d="M111 20c32 0 31 27-13 30l-31 2c-28 2-34 13-20 22" fill="none" stroke="#345580" stroke-width="5"/>
+    <path d="M111 19c32 0 31 27-13 30l-31 2c-28 2-34 13-20 22" fill="none" stroke="#abc6ee" stroke-width="1.5"/>
+    <g stroke="#304b86" stroke-width="1.5">
+      <path fill="#7891bc" d="M94 14h12l1 2h7v8h-7l-1 2H94z"/>
+      <rect x="29" y="6" width="70" height="27" rx="5" fill="url(#shell)"/>
+      <g transform="translate(46 73) rotate(32)">
+        <path fill="#7891bc" d="M-3-4h7l1-2h8v12H5L4 4h-7z"/>
+        <rect x="10" y="-12" width="59" height="25" rx="5" fill="url(#shell)"/>
+        <path stroke="#eaf2ff" d="M17-8h45"/>
+        <path d="M1-3v6M5-4v8"/>
+      </g>
+      <path d="M105 16v8m4-7v6"/>
+    </g>
+    <path d="M36 10h55" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

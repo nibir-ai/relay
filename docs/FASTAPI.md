@@ -63,7 +63,7 @@ install_relay(app)
 python -m uvicorn main:app --reload
 ```
 
-Open `http://localhost:8000/relay/`, expand System â†' GET `/health`, then Execute request. Expect HTTP 200 and `{"status":"ok"}`.
+Open `http://localhost:8000/relay/`, expand System â†’ GET `/health`, then Execute request. Expect HTTP 200 and `{"status":"ok"}`.
 
 A larger [runnable example](../examples/fastapi/main.py) covers routers, an application factory, nested/optional bodies, query arrays, empty responses and separate `user-token` / `admin-token` demo credentials. Save that single file as `main.py` beside your installed package and run the same Uvicorn command. It does not require cloning Relay or building the UI. Its routes only echo example data; the tokens illustrate authentication and are not a production security implementation.
 

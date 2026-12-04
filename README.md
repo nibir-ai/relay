@@ -116,11 +116,11 @@ One administrator runs the optional shared service using the same Python package
 - Shared or per-endpoint authorization with explicit Authorize actions; advanced bearer, Basic and header API key settings.
 - Request execution, response inspection, copy controls, response focus, optional line wrapping and code snippets.
 - Manual statuses defaulting to Done, Git-shared status updates and native FastAPI handler attribution.
-- Everblush, One Dark, Gruvbox, Nord and Paper themes with Relay branding.
+- Everblush, One Dark, Gruvbox, Nord and a light theme with Relay branding.
 - Per-endpoint `.relay` browser reports and structured JSON exports, plus a local report opener and Windows file association.
 - A standalone CLI for loopback OpenAPI backends.
 
-Relay is an alpha for local development. Multipart uploads, OAuth browser flows, YAML/external references and public hosting are outside its scope. A successful request does not automatically change status. Optional realtime team statuses use one shared service and three backend environment variables. Existing Git sharing remains supported. See [team setup and upgrades](docs/REALTIME.md).
+Relay 0.1.0 is the first public beta for local development. Multipart uploads, OAuth browser flows, YAML/external references and public hosting are outside its scope. A successful request does not automatically change status. Optional realtime team statuses use one shared service and three backend environment variables. Existing Git sharing remains supported. See [team setup and upgrades](docs/REALTIME.md).
 
 Tokens and drafts stay in browser session memory. Explicit exports include request bodies, parameters and captured responses, which may contain secrets; inspect them before sharing. See the [export format and handling guide](docs/EXPORTS.md).
 
@@ -136,6 +136,8 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 ### 0.1.1 workbench upgrade
 
 The 0.1.1 candidate puts the endpoint catalog beside a dedicated inspector. Select an operation to read its parameters and documented responses, send a request or bookmark its reference. The light Cobalt Glass theme is the default for new sessions. Existing browser theme choices are retained. FastAPI applications can [open Relay from /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).
+
+The web and native workbenches connect the Request and Response controls with a two-plug cable. Request opens the editor and Response expands the result. Switching views preserves the draft.
 
 The Rust desktop preview adds an expandable response pane and places the collection environment next to the theme selector. Windows, Debian, Fedora and Arch are desktop release targets. Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open. The public backend package is 0.1.0 until the 0.1.1 release checks pass.
 

@@ -314,7 +314,7 @@ export default function Operations({
         </section>
       ) : snapshot && snapshot.endpoints.length > 0 ? (
         <section className="contract-overview" aria-label="API overview">
-          <header><img className="overview-art" src="./brand/relay-exchange.png" width="180" height="90" alt="" /><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></header>
+          <header><img className="overview-art" src="./brand/relay-patch.svg" width="180" height="100" alt="" /><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></header>
           <div className="method-chart" aria-hidden="true">{[...counts].map(([verb, count]) =>
             <span key={verb} className={`method-${verb.toLowerCase()}`} style={{ flex: count }} />)}</div>
           <div className="overview-methods">{[...counts].map(([verb, count]) =>

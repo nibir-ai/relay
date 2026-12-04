@@ -53,6 +53,48 @@ static EXCHANGE: Icon = Icon {
     body: r#"<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16h9c5 0 5 8 10 8h15m-5-5 5 5-5 5"/><path opacity=".5" d="M42 33h-9c-5 0-5-8-10-8H8m5-5-5 5 5 5"/></g>"#,
 };
 
+static CABLE: Icon = Icon {
+    name: "exchange-cable",
+    view: 118.0,
+    body: include_str!("../../web/public/brand/connection-cable.svg"),
+};
+
+fn view_switch(state: &State, p: &Palette) -> El {
+    let mut cable = icon(&CABLE, 118.0).absolute(0.0, 0.0).a11y_hidden();
+    if state
+        .active
+        .as_ref()
+        .is_some_and(|(id, _)| *id == state.draft().id)
+    {
+        cable = cable.looping(rune::LoopSpec::opacity(1.15, 0.0, 0.5, 1.0));
+    }
+    let control = |key: &'static str, label, focused, x, y, width| {
+        let selected = state.response_focused == focused;
+        button(key, label, None, selected, p)
+            .absolute(x, y)
+            .size(width, 28.0)
+            .border(1.0, if selected { p.accent } else { p.edge })
+            .a11y_value(if selected { "Selected" } else { "" })
+            .on_press_tx(move |s: &mut State, tx| {
+                s.response_focused = focused;
+                tx.focus_when_shown(key, true);
+            })
+    };
+    el().size(118.0, 65.0)
+        .role("group")
+        .label("Workbench view")
+        .child(cable)
+        .child(control("show-request", "Request", false, 0.0, 0.0, 76.0))
+        .child(control(
+            "focus-response",
+            "Response",
+            true,
+            34.0,
+            37.0,
+            82.0,
+        ))
+}
+
 fn response_arrival(element: El) -> El {
     element
         .transition(Transition::offset(0.0, 3.0).combined(Transition::opacity()))
@@ -902,35 +944,7 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
         .px(12.0)
         .h(38.0)
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
-        .child(
-            row()
-                .items_center()
-                .gap(8.0)
-                .child(text("Response").font(TITLE).color(p.text))
-                .child(
-                    button(
-                        "focus-response",
-                        if state.response_focused {
-                            "Show request"
-                        } else {
-                            "Expand"
-                        },
-                        None,
-                        false,
-                        p,
-                    )
-                    .label(if state.response_focused {
-                        "Show request editor"
-                    } else {
-                        "Expand response pane"
-                    })
-                    .h(26.0)
-                    .on_press_tx(|s: &mut State, tx| {
-                        s.response_focused = !s.response_focused;
-                        tx.focus_when_shown("focus-response", true);
-                    }),
-                ),
-        );
+        .child(text("Response").font(TITLE).color(p.text));
     let (top, content) = if let Some(result) = &d.response {
         let tone = status_color(result.status, p);
         let status = response_arrival(
@@ -1127,29 +1141,16 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
                         (1.0, Color::TRANSPARENT),
                     ],
                 )
-                .child(
-                    if !busy
-                        && d.outcome.is_empty()
-                        && let Some(art) = &state.exchange_art
-                    {
-                        el().key("exchange-idle")
-                            .size(154.0, 77.0)
-                            .shrink()
-                            .min_h(22.0)
-                            .pixels(art.pixels())
+                .child(response_arrival(
+                    el().key(if busy {
+                        "exchange-wait"
                     } else {
-                        response_arrival(
-                            el().key(if busy {
-                                "exchange-wait"
-                            } else {
-                                "exchange-status"
-                            })
-                            .size(44.0, 30.0)
-                            .center()
-                            .child(icon(&EXCHANGE, 29.0).color(tone)),
-                        )
-                    },
-                )
+                        "exchange-status"
+                    })
+                    .size(44.0, 30.0)
+                    .center()
+                    .child(icon(&EXCHANGE, 29.0).color(tone)),
+                ))
                 .child(text(title).font(TITLE).color(p.text))
                 .child(caption(detail, p).wrap()),
         )
@@ -1482,15 +1483,11 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
             .hover_fill(p.panel)
             .focus_ring(2.0, -1.0, p.accent)
             .on_edit(|s: &mut State| &mut s.draft_mut().name);
-        let mut heading = row().items_center().gap(9.0).child(title).child(
-            el().px(7.0)
-                .h(22.0)
-                .center()
-                .radius(5.0)
-                .border(1.0, p.edge)
-                .fill(p.panel.alpha(0.80))
-                .child(caption("Ctrl+Enter", &p)),
-        );
+        let mut heading = row()
+            .items_center()
+            .gap(9.0)
+            .child(title)
+            .child(view_switch(state, &p));
         if state.drafts.len() > 1 && !state.active.as_ref().is_some_and(|(id, _)| *id == d.id) {
             heading = heading.child(
                 close_button("close".into(), "Close request", &p).on_press_tx(State::close_draft),

@@ -115,3 +115,44 @@
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .topbar, .contract-index, .inspection-pane, .contract-overview { background: var(--surface); backdrop-filter: none; }
 }
+
+.exchange-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 16px;
+}
+.exchange-toolbar .url-bar { flex: 1 1 25rem; min-width: 0; margin: 0; }
+.exchange-switch { position: relative; width: 118px; height: 65px; flex: none; }
+.exchange-switch img { position: absolute; inset: 0; width: 118px; max-width: none; pointer-events: none; clip-path: inset(0 0 52px); }
+.exchange-switch button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 76px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: linear-gradient(var(--surface), var(--raised));
+  color: var(--text);
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #15295926;
+  font: 600 .78rem/1 var(--sans, system-ui);
+}
+.exchange-switch button:last-child { left: 34px; top: 37px; width: 82px; }
+.exchange-switch button[aria-pressed="true"] {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+:root[data-theme="light"] .exchange-switch button[aria-pressed="true"] { color: #fff; }
+.exchange-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .exchange-switch button { transition: transform 100ms ease-out, background-color 130ms ease; }
+  .exchange-switch button:active { transform: translateY(1px); }
+  .exchange-switch[data-running="true"] img { animation: cable-signal 1.15s ease-in-out infinite alternate; }
+  @keyframes cable-signal { to { opacity: .5; } }
+}
+@media (forced-colors: active) {
+  .exchange-switch button[aria-pressed="true"] { border: 2px solid Highlight; }
+}
