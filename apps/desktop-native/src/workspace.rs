@@ -97,7 +97,7 @@ fn palette(theme: &str) -> Palette {
             "#15242d",
         ],
         "Cobalt Glass" => [
-            "#f3f5fa", "#e5eaf5", "#ffffff", "#fafbfe", "#d5dce9", "#16213a", "#53627a", "#294ce4",
+            "#faf9fc", "#edeaf5", "#ffffff", "#fbfafc", "#e1dfe8", "#272432", "#625e70", "#5342be",
             "#ffffff",
         ],
         _ => [
@@ -150,9 +150,9 @@ fn caption(value: impl Into<String>, p: &Palette) -> El {
 fn button(key: &str, label: &str, glyph: Option<&'static Icon>, primary: bool, p: &Palette) -> El {
     let (bg, ink, hover) = if primary {
         (
-            p.accent,
+            if p.light { p.text } else { p.accent },
             p.ink,
-            p.accent.mix(p.text, if p.light { 0.10 } else { 0.22 }),
+            p.accent.mix(p.text, 0.22),
         )
     } else {
         (p.panel, p.text, p.panel.mix(p.text, 0.08))
@@ -170,7 +170,7 @@ fn button(key: &str, label: &str, glyph: Option<&'static Icon>, primary: bool, p
         .h(34.0)
         .px(11.0)
         .center()
-        .radius(6.0)
+        .radius(10.0)
         .fill(bg)
         .press_scale(if primary { 0.965 } else { 0.982 })
         .press_motion(
@@ -204,23 +204,17 @@ fn tab(key: String, label: &str, selected: bool, p: &Palette) -> El {
         .focus_selected(selected)
         .focusable(true)
         .press_on_return()
-        .h(37.0)
+        .h(29.0)
         .px(10.0)
         .center()
-        .border_sides(
-            [0.0, 0.0, 2.0, 0.0],
-            if selected {
-                p.accent
-            } else {
-                Color::TRANSPARENT
-            },
-        )
-        .hover_fill(p.panel.mix(p.text, 0.06))
+        .radius(15.0)
+        .fill(if selected { p.text } else { Color::TRANSPARENT })
+        .hover_fill(if selected { p.text } else { p.rail })
         .focus_ring(2.0, -2.0, p.accent)
         .child(
             text(label)
                 .font(LABEL)
-                .color(if selected { p.text } else { p.muted }),
+                .color(if selected { p.panel } else { p.muted }),
         )
 }
 
@@ -860,8 +854,7 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
                 .gap(7.0)
                 .padding(7.0)
                 .radius(12.0)
-                .backdrop_blur(7.0)
-                .gradient(p.panel, p.input)
+                .fill(if p.light { color("#e4e0fa") } else { p.rail })
                 .child(method)
                 .child(target)
                 .child(send),
@@ -875,7 +868,7 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
                         .role("tablist")
                         .focus_group()
                         .label("Request editor")
-                        .px(5.0)
+                        .padding(5.0)
                         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
                         .children(EDITORS.iter().map(|&name| {
                             let label = if name == "Auth" && state.auth_label() != "None" {
@@ -899,6 +892,7 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
         .justify_between()
         .px(12.0)
         .h(38.0)
+        .fill(if p.light { color("#e3f4ed") } else { p.rail })
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
         .child(
             row()
@@ -929,6 +923,24 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
                     }),
                 ),
         );
+    let top = if busy {
+        top.child(
+            el().w(38.0)
+                .h(4.0)
+                .radius(2.0)
+                .fill(p.rail)
+                .clip_rounded(2.0)
+                .child(
+                    el().w(12.0)
+                        .h(4.0)
+                        .radius(2.0)
+                        .fill(p.accent)
+                        .looping(rune::LoopSpec::slide(0.85, [-12.0, 0.0], [38.0, 0.0])),
+                ),
+        )
+    } else {
+        top
+    };
     let (top, content) = if let Some(result) = &d.response {
         let tone = status_color(result.status, p);
         let status = response_arrival(
@@ -1159,7 +1171,7 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
 fn sidebar(state: &State, p: &Palette) -> El {
     let request_row = |(index, draft): (usize, &crate::Draft)| {
         let title = draft.title();
-        let current = index == state.selected && !state.import_open;
+        let current = index == state.selected && !state.import_open && !state.collections_open;
         row()
             .key(format!("request-{}", draft.id))
             .role("option")
@@ -1171,22 +1183,10 @@ fn sidebar(state: &State, p: &Palette) -> El {
             .items_center()
             .gap(6.0)
             .px(8.0)
-            .radius(5.0)
-            .fill(if current {
-                p.accent.alpha(0.12)
-            } else {
-                Color::TRANSPARENT
-            })
+            .radius(12.0)
+            .fill(if current { p.panel } else { Color::TRANSPARENT })
             .hover_fill(p.panel.mix(p.text, 0.05))
             .focus_ring(2.0, -1.0, p.accent)
-            .border_sides(
-                [0.0, 0.0, 0.0, 2.0],
-                if current {
-                    p.accent
-                } else {
-                    Color::TRANSPARENT
-                },
-            )
             .child(
                 text(&draft.method)
                     .font(SMALL.mono())
@@ -1248,6 +1248,10 @@ fn sidebar(state: &State, p: &Palette) -> El {
             .py(5.0)
             .gap(2.0)
             .radius(6.0)
+            .fill(p.panel.mix(
+                status_color(entry.status, p),
+                if p.light { 0.10 } else { 0.06 },
+            ))
             .child(text(&entry.title).font(LABEL).color(p.text).truncate())
             .child(
                 row()
@@ -1282,6 +1286,7 @@ fn sidebar(state: &State, p: &Palette) -> El {
     });
     let recent = col()
         .key("recent-results")
+        .gap(5.0)
         .grow(1.0)
         .shrink()
         .min_h(0.0)
@@ -1291,24 +1296,32 @@ fn sidebar(state: &State, p: &Palette) -> El {
         .min_w(168.0)
         .max_w(256.0)
         .fill(p.rail)
-        .linear_gradient(2.6, [(0.0, p.panel), (1.0, p.rail)])
+        .linear_gradient(2.6, [(0.0, p.rail), (1.0, p.canvas)])
         .padding(10.0)
         .gap(7.0)
         .border_sides([0.0, 1.0, 0.0, 0.0], p.edge)
-        .child(button("new", "New request", Some(&PLUS), true, p).on_press_tx(State::new_draft))
+        .child(button("new", "New request", Some(&PLUS), false, p).on_press_tx(State::new_draft))
         .child(
             button("import", "Import Postman", Some(&IMPORT), false, p)
                 .on_press_tx(State::open_import),
         )
-        .child(
-            row()
-                .items_center()
-                .justify_between()
-                .h(22.0)
-                .px(4.0)
-                .child(text("Collections").font(TITLE).color(p.text))
-                .child(caption(group_count.to_string(), p)),
-        )
+        .child(if state.import_open || state.environment_open {
+            text("Collections").font(LABEL).color(p.text).px(6.0)
+        } else {
+            button(
+                "collections",
+                &format!("Collections  ·  {group_count}"),
+                None,
+                false,
+                p,
+            )
+            .label("Browse collections")
+            .on_press_tx(|s: &mut State, tx| {
+                s.collections_open = true;
+                s.menu = None;
+                tx.focus_when_shown(format!("card-{}", s.draft().id), true);
+            })
+        })
         .child(
             col()
                 .key("request-list")
@@ -1346,6 +1359,102 @@ fn sidebar(state: &State, p: &Palette) -> El {
         } else {
             caption(state.workspace_status(), p).wrap()
         })
+}
+
+fn collection_board(state: &State, p: &Palette) -> El {
+    let mut groups = BTreeMap::<&str, Vec<El>>::new();
+    for (index, draft) in state.drafts.iter().enumerate() {
+        let collection = draft.collection.text.trim();
+        let tone = method_color(&draft.method, p);
+        let wash = if p.light {
+            color(match draft.method.as_str() {
+                "GET" => "#e2e1fc",
+                "POST" => "#d7f3e7",
+                "PUT" => "#fff0d6",
+                "PATCH" => "#f0def6",
+                "DELETE" => "#fbe1e4",
+                _ => "#e5eaf5",
+            })
+        } else {
+            p.panel.mix(tone, 0.14)
+        };
+        let card = col()
+            .key(format!("card-{}", draft.id))
+            .role("button")
+            .label(format!("Open {} {}", draft.method, draft.title()))
+            .focusable(true)
+            .press_on_return()
+            .w(188.0)
+            .min_h(100.0)
+            .padding(10.0)
+            .gap(7.0)
+            .radius(10.0)
+            .fill(wash)
+            .hover_fill(wash.mix(p.panel, 0.22))
+            .focus_ring(2.0, -2.0, p.accent)
+            .child(text(&draft.method).font(SMALL.mono()).color(p.text))
+            .child(text(draft.title()).font(TITLE).color(p.text).truncate())
+            .child(
+                row()
+                    .px(7.0)
+                    .h(22.0)
+                    .items_center()
+                    .radius(5.0)
+                    .fill(p.panel.alpha(0.77))
+                    .child(caption(
+                        draft
+                            .response
+                            .as_ref()
+                            .map(|r| format!("{} · {} ms", r.status, r.elapsed_ms))
+                            .unwrap_or_else(|| {
+                                if draft.outcome.is_empty() {
+                                    "No response".into()
+                                } else {
+                                    "Request did not complete".into()
+                                }
+                            }),
+                        p,
+                    )),
+            )
+            .on_press_tx(move |s: &mut State, tx| {
+                s.select(index);
+                tx.focus_when_shown("request-name", true);
+            });
+        groups
+            .entry(if collection.is_empty() {
+                "Ungrouped"
+            } else {
+                collection
+            })
+            .or_default()
+            .push(card);
+    }
+    col()
+        .key("collection-board")
+        .grow(1.0)
+        .min_h(0.0)
+        .scroll(SCROLL)
+        .gap(12.0)
+        .child(
+            text("Collections")
+                .font(TextStyle::new(25.0, 650.0))
+                .color(p.text),
+        )
+        .children(groups.into_iter().map(|(name, cards)| {
+            col()
+                .w_full()
+                .padding(10.0)
+                .gap(9.0)
+                .radius(12.0)
+                .border(1.0, p.edge)
+                .fill(p.input)
+                .child(
+                    text(format!("{name}  ·  {}", cards.len()))
+                        .font(LABEL)
+                        .color(p.text),
+                )
+                .child(row().w_full().flex_wrap().gap(8.0).children(cards))
+        }))
 }
 
 fn import_view(state: &State, p: &Palette) -> El {
@@ -1402,23 +1511,6 @@ fn import_view(state: &State, p: &Palette) -> El {
 
 pub fn view(state: &State, _: &mut Cx<State>) -> El {
     let p = palette(&state.theme);
-    let library = if p.light {
-        Palette {
-            canvas: color("#132447"),
-            rail: color("#112142"),
-            panel: color("#1c3459"),
-            input: color("#243e63"),
-            edge: color("#395274"),
-            text: color("#f0f6ff"),
-            muted: color("#bacbe4"),
-            accent: color("#a8c6ff"),
-            ink: color("#122449"),
-            light: false,
-            ..palette("Nord")
-        }
-    } else {
-        palette(&state.theme)
-    };
     let kit = Kit::from_palette_focus(
         PaletteSeed {
             bg: p.canvas,
@@ -1444,52 +1536,64 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
     };
     let top = row()
         .h(54.0)
-        .px(15.0)
         .items_center()
-        .justify_between()
-        .fill(p.rail.alpha(0.72))
-        .gradient(p.panel.alpha(0.48), p.rail.alpha(0.12))
+        .fill(p.panel)
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
         .child(
             row()
+                .w_frac(0.22)
+                .min_w(168.0)
+                .max_w(256.0)
+                .h_full()
                 .items_center()
                 .gap(9.0)
+                .px(16.0)
+                .fill(p.rail)
                 .child(
-                    el().size(34.0, 34.0)
+                    el().size(31.0, 31.0)
+                        .radius(9.0)
                         .center()
-                        .radius(6.0)
                         .fill(p.accent)
-                        .child(icon(&RELAY, 28.0).color(p.ink)),
+                        .child(icon(&RELAY, 24.0).color(p.ink)),
                 )
                 .child(
                     text("Relay")
-                        .font(TextStyle::new(20.0, 700.0))
+                        .font(TextStyle::new(20.0, 670.0))
                         .color(p.text),
-                )
-                .child(
-                    text(location)
-                        .font(LABEL)
-                        .color(p.muted)
-                        .shrink()
-                        .min_w(0.0)
-                        .truncate(),
                 ),
+        )
+        .child(
+            text(location)
+                .font(LABEL)
+                .color(p.muted)
+                .px(14.0)
+                .grow(1.0)
+                .shrink()
+                .min_w(0.0)
+                .truncate(),
         )
         .child({
             let mut controls = row().items_center().gap(8.0);
-            if !state.import_open && !state.environment_open && !collection.is_empty() {
+            if !state.import_open
+                && !state.environment_open
+                && !state.collections_open
+                && !collection.is_empty()
+            {
                 controls = controls.child(environment_select(state, &kit, &mut layers));
             }
-            controls.child(theme)
+            controls.px(9.0).child(theme)
         });
     let workspace = col()
         .grow(1.0)
         .shrink()
         .min_w(0.0)
         .min_h(0.0)
-        .padding(12.0)
-        .gap(9.0);
-    let workspace = if state.import_open {
+        .padding(14.0)
+        .gap(10.0)
+        .fill(p.panel);
+    let workspace = if state.collections_open {
+        workspace.child(collection_board(state, &p))
+    } else if state.import_open {
         workspace.child(import_view(state, &p))
     } else if state.environment_open {
         workspace.child(environments_view(state, &p, &kit, &mut layers))
@@ -1557,7 +1661,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
                 .grow(1.0)
                 .shrink()
                 .min_h(0.0)
-                .child(sidebar(state, &library))
+                .child(sidebar(state, &p))
                 .child(workspace),
         )
         .children(layers)

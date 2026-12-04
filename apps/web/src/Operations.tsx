@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, FolderOpen, ChevronDown, ChevronsDownUp, ChevronsUpDown, LockKeyhole, Search, X } from "lucide-react";
+import { ArrowUpRight, FolderOpen, LayoutGrid, Rows3, ChevronDown, ChevronsDownUp, ChevronsUpDown, LockKeyhole, Search, X } from "lucide-react";
 import { Method } from "./Explorer";
 import { progressLabels, progressValues } from "./progress";
 import type { Endpoint, Progress, Snapshot, Workspace } from "./types";
@@ -7,6 +7,7 @@ import OperationContract from "./OperationContract";
 import Handoff, { type NoteDraft } from "./Handoff";
 
 export default function Operations({
+  intro,
   snapshot,
   workspace,
   selected,
@@ -24,6 +25,7 @@ export default function Operations({
   noteDrafts,
   saveNote,
 }: {
+  intro?: ReactNode;
   snapshot: Snapshot | null;
   workspace: Workspace;
   selected: string;
@@ -41,6 +43,8 @@ export default function Operations({
   noteDrafts?: Map<string, NoteDraft>;
   saveNote?: (endpoint: Endpoint, note: string) => Promise<void>;
 }) {
+  const [mobileOverview, setMobileOverview] = useState(false);
+  const [layout, setLayout] = useState<"board" | "list">("board");
   const [method, setMethod] = useState("all");
   const [progress, setProgress] = useState<Progress | "all">("all");
   const [collapsed, setCollapsed] = useState(new Set<string>());
@@ -91,8 +95,11 @@ export default function Operations({
     counts.set(endpoint.method, (counts.get(endpoint.method) ?? 0) + 1);
   }
   return (
-    <div className={`api-workbench ${active ? "has-selection" : ""}`}>
+    <div className={`api-workbench ${active ? "has-selection" : mobileOverview ? "show-board" : ""}`}>
       <nav className="contract-index" aria-label="Endpoint catalog">
+        <button className="overview-link" aria-current={!active ? "page" : undefined} disabled={!snapshot?.endpoints.length} onClick={() => { select(""); setMobileOverview(true); }}>
+          <LayoutGrid size={16} aria-hidden="true" /> Overview
+        </button>
         <h2 className="index-title"><FolderOpen size={18} aria-hidden="true" />Endpoints</h2>
         <div className="operation-toolbar">
           <label className="search">
@@ -269,11 +276,14 @@ export default function Operations({
           ))
         )}
       </nav>
+      <div className="workspace-sheet">
+      {intro}
       {active ? (
         <section className={`operation inspection-pane is-expanded method-${active.method.toLowerCase()}`}
           aria-label="Endpoint inspector" id={`operation-${encodeURIComponent(active.id)}`} key={active.id}>
           <button className="index-back secondary-button" onClick={() => {
             select("");
+            setMobileOverview(false);
             requestAnimationFrame(() => searchRef.current?.focus());
           }}>Back to endpoints</button>
           <header className="inspector-heading">
@@ -314,36 +324,51 @@ export default function Operations({
         </section>
       ) : snapshot && snapshot.endpoints.length > 0 ? (
         <section className="contract-overview" aria-label="API overview">
-          <header><div className="overview-print" aria-hidden="true"><i/><b/></div><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></header>
-          <div className="method-chart" aria-hidden="true">{[...counts].map(([verb, count]) =>
-            <span key={verb} className={`method-${verb.toLowerCase()}`} style={{ flex: count }} />)}</div>
-          <div className="overview-methods">{[...counts].map(([verb, count]) =>
-            <button key={verb} onClick={() => { setMethod(method === verb ? "all" : verb); searchRef.current?.focus(); }}
-              aria-pressed={method === verb} aria-label={`Filter ${verb} endpoints`}>
-              <Method method={verb}/><span>{count}</span>
-            </button>)}</div>
-          <div className="group-directory">
+          <button className="index-back secondary-button" onClick={() => { setMobileOverview(false); requestAnimationFrame(() => searchRef.current?.focus()); }}>Back to endpoints</button>
+          <header className="board-heading">
+            <div><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></div>
+            <div className="layout-control" role="group" aria-label="Catalog layout">
+              <button aria-pressed={layout === "board"} onClick={() => setLayout("board")}><LayoutGrid size={14} />Board</button>
+              <button aria-pressed={layout === "list"} onClick={() => setLayout("list")}><Rows3 size={14} />List</button>
+            </div>
+          </header>
+          <div className="overview-methods" role="group" aria-label="HTTP methods">
+            <button aria-pressed={method === "all"} onClick={() => setMethod("all")}>All methods</button>
+            {[...counts].map(([verb, count]) => <button key={verb} aria-pressed={method === verb}
+              aria-label={`Filter ${verb} endpoints`} onClick={() => setMethod(method === verb ? "all" : verb)}>
+              {verb}<span>{count}</span>
+            </button>)}
+          </div>
+          {!groups.size && <p className="empty-list">No endpoints match the current filters.</p>}
+          <div className={`group-directory layout-${layout}`}>
             {[...groups].map(([tag, routes]) => {
               function openRoute(id: string) {
                 setCollapsed(previous => { const next = new Set(previous); next.delete(tag); return next; });
                 select(id);
               }
-              return <section key={tag}>
-                <button aria-label={`Browse ${tag} endpoints`} onClick={() => openRoute(routes[0].id)}>
-                  <FolderOpen size={19} aria-hidden="true" />
-                  <span><strong>{tag}</strong><small>{routes.length} {routes.length === 1 ? "endpoint" : "endpoints"}</small></span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
+              return <section key={tag} className="route-group">
+                <button className="board-group-title" aria-label={`Browse ${tag} endpoints`} onClick={() => openRoute(routes[0].id)}>
+                  <FolderOpen size={16} aria-hidden="true" /><strong>{tag}</strong><span>{routes.length}</span>
                 </button>
-                {routes.slice(0, 3).map(route => <button className="route-preview" key={route.id}
-                  aria-label={`Inspect ${route.method} ${route.path}`} onClick={() => openRoute(route.id)}>
-                  <Method method={route.method} /><code>{route.path}</code>
-                  <span>{route.summary}</span>
-                </button>)}
+                <div className="route-cards">
+                  {routes.map(route => {
+                    const status = workspace.endpoints[route.id]?.progress ?? "done";
+                    return <button className={`route-preview method-${route.method.toLowerCase()}`} key={route.id}
+                      aria-label={`Inspect ${route.method} ${route.path}`} onClick={() => openRoute(route.id)}>
+                      <span className="card-method"><Method method={route.method} /><ArrowUpRight size={15} aria-hidden="true" /></span>
+                      <strong>{route.summary || route.path}</strong>
+                      <code>{route.path}</code>
+                      <span className="card-state"><i className={`progress-dot ${status}`} />{progressLabels[status]}
+                        {route.security.length > 0 && <LockKeyhole size={12} aria-label="Authentication required" />}</span>
+                    </button>;
+                  })}
+                </div>
               </section>;
             })}
           </div>
         </section>
       ) : null}
+      </div>
     </div>
   );
 }

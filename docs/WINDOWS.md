@@ -20,6 +20,8 @@ The native beta lives in `apps/desktop-native`. It uses Rust with Rune for rende
 
 In the native beta, paste a Postman Collection v2 export through **Import Postman** to open its supported method and literal URL pairs in tabs. The import drops URL queries, fragments and request credentials, and skips unresolved URLs. Review the draft before sending. Reviewed exports and installer checks are still on the roadmap below.
 
+**Collections** opens a board of local drafts grouped by collection. Each card shows the HTTP method, request name and latest response status when available. Open a card to resume editing. Press Escape to return to the editor.
+
 In **Organize**, use the same collection and folder names on drafts you want grouped. A new draft starts in the current draft’s group. **Save workspace** or Ctrl+S explicitly saves up to twelve drafts. The sidebar shows whether edits have been saved. Relay restores drafts on launch and waits for you to send them.
 
 Relay encrypts the saved workspace with Windows Data Protection for the current Windows user. It stores the file under the user’s local application data folder in `Relay/Desktop`. URLs, parameters, headers and bodies are included in the encrypted save, so consider any credentials typed directly into those fields before saving. Responses and recent results stay in memory. An unreadable workspace opens a session without saving, preserving the existing file. Only one window can write to a workspace at a time.

@@ -265,7 +265,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="./" aria-label="Relay API reference">
           <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-type" aria-hidden="true">Relay</span>
+          <span className="brand-wordmark" aria-hidden="true" />
         </a>
         <span className="topbar-purpose">API reference</span>
         <div className="topbar-actions">
@@ -309,39 +309,6 @@ export default function App() {
         </div>
       </header>
       <main id="main-content" className="reference-page">
-        <div className="api-intro">
-          <div className="api-title">
-            <h1>{snapshot?.title ?? "API reference"}</h1>
-            {snapshot && <span className="version">{snapshot.version}</span>}
-          </div>
-          <div className="server-strip">
-            <span className={`connection-dot ${health ? "" : "offline"}`} />
-            <span>Server</span>
-            <code>{health?.base_url ?? "Companion unavailable"}</code>
-            {health && (
-              <button
-                className="icon-button"
-                aria-label="Copy server URL"
-                onClick={() => void copyServer()}
-              >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-              </button>
-            )}
-            <label className="auto-sync">
-              <input
-                type="checkbox"
-                checked={autoSync}
-                onChange={(e) => setAutoSync(e.target.checked)}
-              />
-              Auto refresh
-            </label>
-            <span className="last-sync">
-              {syncedAt
-                ? `Synced ${syncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                : ""}
-            </span>
-          </div>
-        </div>
         {error && (
           <div className="error" role="alert">
             <strong>Unable to complete the action</strong>
@@ -354,6 +321,41 @@ export default function App() {
           </div>
         )}
         <Operations
+          intro={
+            <div className="api-intro">
+              <div className="api-title">
+                <h1>{snapshot?.title ?? "API reference"}</h1>
+                {snapshot && <span className="version">{snapshot.version}</span>}
+              </div>
+              <div className="server-strip">
+                <span className={`connection-dot ${health ? "" : "offline"}`} />
+                <span>Server</span>
+                <code>{health?.base_url ?? "Companion unavailable"}</code>
+                {health && (
+                  <button
+                    className="icon-button"
+                    aria-label="Copy server URL"
+                    onClick={() => void copyServer()}
+                  >
+                    {copied ? <Check size={14} /> : <Copy size={14} />}
+                  </button>
+                )}
+                <label className="auto-sync">
+                  <input
+                    type="checkbox"
+                    checked={autoSync}
+                    onChange={(e) => setAutoSync(e.target.checked)}
+                  />
+                  Auto refresh
+                </label>
+                <span className="last-sync">
+                  {syncedAt
+                    ? `Synced ${syncedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                    : ""}
+                </span>
+              </div>
+            </div>
+          }
           snapshot={snapshot}
           workspace={workspace}
           selected={selected}
