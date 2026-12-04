@@ -25,7 +25,7 @@ const SCROLL: ScrollSpec = ScrollSpec {
 static RELAY: Icon = Icon {
     name: "relay-symbol",
     view: 40.0,
-    body: r#"<path fill="currentColor" d="M5 8H11V12L15 8H29V14H18L11 21V34H5Z M22 28H36V34H22Z"/>"#,
+    body: include_str!("../../web/public/brand/relay-symbol.svg"),
 };
 static PLUS: Icon = Icon {
     name: "add",
@@ -52,48 +52,6 @@ static EXCHANGE: Icon = Icon {
     view: 48.0,
     body: r#"<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16h9c5 0 5 8 10 8h15m-5-5 5 5-5 5"/><path opacity=".5" d="M42 33h-9c-5 0-5-8-10-8H8m5-5-5 5 5 5"/></g>"#,
 };
-
-static CABLE: Icon = Icon {
-    name: "exchange-cable",
-    view: 118.0,
-    body: include_str!("../../web/public/brand/connection-cable.svg"),
-};
-
-fn view_switch(state: &State, p: &Palette) -> El {
-    let mut cable = icon(&CABLE, 118.0).absolute(0.0, 0.0).a11y_hidden();
-    if state
-        .active
-        .as_ref()
-        .is_some_and(|(id, _)| *id == state.draft().id)
-    {
-        cable = cable.looping(rune::LoopSpec::opacity(1.15, 0.0, 0.5, 1.0));
-    }
-    let control = |key: &'static str, label, focused, x, y, width| {
-        let selected = state.response_focused == focused;
-        button(key, label, None, selected, p)
-            .absolute(x, y)
-            .size(width, 28.0)
-            .border(1.0, if selected { p.accent } else { p.edge })
-            .a11y_value(if selected { "Selected" } else { "" })
-            .on_press_tx(move |s: &mut State, tx| {
-                s.response_focused = focused;
-                tx.focus_when_shown(key, true);
-            })
-    };
-    el().size(118.0, 65.0)
-        .role("group")
-        .label("Workbench view")
-        .child(cable)
-        .child(control("show-request", "Request", false, 0.0, 0.0, 76.0))
-        .child(control(
-            "focus-response",
-            "Response",
-            true,
-            34.0,
-            37.0,
-            82.0,
-        ))
-}
 
 fn response_arrival(element: El) -> El {
     element
@@ -139,7 +97,7 @@ fn palette(theme: &str) -> Palette {
             "#15242d",
         ],
         "Cobalt Glass" => [
-            "#eff3fc", "#e6edf9", "#ffffff", "#f9fbff", "#cbd6eb", "#172342", "#4d607d", "#244de8",
+            "#f3f5fa", "#e5eaf5", "#ffffff", "#fafbfe", "#d5dce9", "#16213a", "#53627a", "#294ce4",
             "#ffffff",
         ],
         _ => [
@@ -892,18 +850,18 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
     };
     col()
         .w_full()
-        .gap(9.0)
+        .fill(p.panel)
+        .radius(12.0)
+        .border(1.0, p.edge)
         .child(
             row()
                 .items_center()
                 .w_full()
                 .gap(7.0)
-                .padding(5.0)
-                .radius(10.0)
+                .padding(7.0)
+                .radius(12.0)
                 .backdrop_blur(7.0)
-                .fill(p.input.alpha(0.78))
-                .gradient(p.panel.alpha(0.54), p.input.alpha(0.18))
-                .border(1.0, p.edge.mix(p.accent, 0.24))
+                .gradient(p.panel, p.input)
                 .child(method)
                 .child(target)
                 .child(send),
@@ -911,9 +869,7 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
         .child(
             col()
                 .w_full()
-                .fill(p.panel)
-                .radius(8.0)
-                .border(1.0, p.edge)
+                .border_sides([1.0, 0.0, 0.0, 0.0], p.edge)
                 .child(
                     row()
                         .role("tablist")
@@ -944,7 +900,35 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
         .px(12.0)
         .h(38.0)
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
-        .child(text("Response").font(TITLE).color(p.text));
+        .child(
+            row()
+                .items_center()
+                .gap(8.0)
+                .child(text("Response").font(TITLE).color(p.text))
+                .child(
+                    button(
+                        "focus-response",
+                        if state.response_focused {
+                            "Show request"
+                        } else {
+                            "Expand"
+                        },
+                        None,
+                        false,
+                        p,
+                    )
+                    .label(if state.response_focused {
+                        "Show request editor"
+                    } else {
+                        "Expand response pane"
+                    })
+                    .h(26.0)
+                    .on_press_tx(|s: &mut State, tx| {
+                        s.response_focused = !s.response_focused;
+                        tx.focus_when_shown("focus-response", true);
+                    }),
+                ),
+        );
     let (top, content) = if let Some(result) = &d.response {
         let tone = status_color(result.status, p);
         let status = response_arrival(
@@ -1147,9 +1131,12 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
                     } else {
                         "exchange-status"
                     })
-                    .size(44.0, 30.0)
+                    .size(46.0, 46.0)
+                    .radius(13.0)
+                    .fill(p.panel)
+                    .border(1.0, p.edge)
                     .center()
-                    .child(icon(&EXCHANGE, 29.0).color(tone)),
+                    .child(icon(&EXCHANGE, 28.0).color(tone)),
                 ))
                 .child(text(title).font(TITLE).color(p.text))
                 .child(caption(detail, p).wrap()),
@@ -1254,24 +1241,44 @@ fn sidebar(state: &State, p: &Palette) -> El {
                 .into_iter()
                 .chain(group.into_iter().map(request_row))
         });
-    let history = state.history.iter().map(|entry| {
-        row()
-            .items_center()
-            .gap(6.0)
-            .px(7.0)
-            .h(24.0)
+    let history = state.history.iter().enumerate().map(|(slot, entry)| {
+        let line = col()
+            .key(format!("recent-{slot}"))
+            .px(8.0)
+            .py(5.0)
+            .gap(2.0)
+            .radius(6.0)
+            .child(text(&entry.title).font(LABEL).color(p.text).truncate())
             .child(
-                text(&entry.method)
-                    .font(SMALL.mono())
-                    .color(p.muted)
-                    .w(47.0),
-            )
-            .child(
-                text(entry.status.to_string())
-                    .font(SMALL.mono())
-                    .color(status_color(entry.status, p)),
-            )
-            .child(caption(format!("{} ms", entry.elapsed_ms), p))
+                row()
+                    .items_center()
+                    .gap(6.0)
+                    .child(text(&entry.method).font(SMALL.mono()).color(p.muted))
+                    .child(
+                        text(entry.status.to_string())
+                            .font(SMALL.mono())
+                            .color(status_color(entry.status, p)),
+                    )
+                    .child(caption(format!("{} ms", entry.elapsed_ms), p)),
+            );
+        if let Some(index) = state
+            .drafts
+            .iter()
+            .position(|draft| draft.id == entry.draft_id)
+        {
+            line.role("button")
+                .label(format!("Open request {}", entry.title))
+                .focusable(true)
+                .press_on_return()
+                .hover_fill(p.panel)
+                .focus_ring(2.0, -1.0, p.accent)
+                .on_press_tx(move |s: &mut State, tx| {
+                    s.select(index);
+                    tx.focus_when_shown("request-name", true);
+                })
+        } else {
+            line
+        }
     });
     let recent = col()
         .key("recent-results")
@@ -1280,8 +1287,11 @@ fn sidebar(state: &State, p: &Palette) -> El {
         .min_h(0.0)
         .scroll(SCROLL);
     col()
-        .w(179.0)
-        .fill(p.rail.alpha(0.87))
+        .w_frac(0.22)
+        .min_w(168.0)
+        .max_w(256.0)
+        .fill(p.rail)
+        .linear_gradient(2.6, [(0.0, p.panel), (1.0, p.rail)])
         .padding(10.0)
         .gap(7.0)
         .border_sides([0.0, 1.0, 0.0, 0.0], p.edge)
@@ -1392,6 +1402,23 @@ fn import_view(state: &State, p: &Palette) -> El {
 
 pub fn view(state: &State, _: &mut Cx<State>) -> El {
     let p = palette(&state.theme);
+    let library = if p.light {
+        Palette {
+            canvas: color("#132447"),
+            rail: color("#112142"),
+            panel: color("#1c3459"),
+            input: color("#243e63"),
+            edge: color("#395274"),
+            text: color("#f0f6ff"),
+            muted: color("#bacbe4"),
+            accent: color("#a8c6ff"),
+            ink: color("#122449"),
+            light: false,
+            ..palette("Nord")
+        }
+    } else {
+        palette(&state.theme)
+    };
     let kit = Kit::from_palette_focus(
         PaletteSeed {
             bg: p.canvas,
@@ -1416,7 +1443,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         collection
     };
     let top = row()
-        .h(46.0)
+        .h(54.0)
         .px(15.0)
         .items_center()
         .justify_between()
@@ -1428,15 +1455,15 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
                 .items_center()
                 .gap(9.0)
                 .child(
-                    el().size(26.0, 26.0)
+                    el().size(34.0, 34.0)
                         .center()
                         .radius(6.0)
                         .fill(p.accent)
-                        .child(icon(&RELAY, 18.0).color(p.ink)),
+                        .child(icon(&RELAY, 28.0).color(p.ink)),
                 )
                 .child(
                     text("Relay")
-                        .font(TextStyle::new(16.0, 675.0))
+                        .font(TextStyle::new(20.0, 700.0))
                         .color(p.text),
                 )
                 .child(
@@ -1468,7 +1495,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         workspace.child(environments_view(state, &p, &kit, &mut layers))
     } else {
         let d = state.draft();
-        let title = text_input(&d.name, TextStyle::new(23.0, 675.0))
+        let title = text_input(&d.name, TextStyle::new(27.0, 690.0))
             .key("request-name")
             .label("Request name")
             .single_line()
@@ -1477,17 +1504,21 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
             .grow(1.0)
             .min_w(0.0)
             .shrink()
-            .h(28.0)
+            .h(35.0)
             .px(4.0)
             .radius(4.0)
             .hover_fill(p.panel)
             .focus_ring(2.0, -1.0, p.accent)
             .on_edit(|s: &mut State| &mut s.draft_mut().name);
-        let mut heading = row()
-            .items_center()
-            .gap(9.0)
-            .child(title)
-            .child(view_switch(state, &p));
+        let mut heading = row().items_center().gap(9.0).child(title).child(
+            el().px(7.0)
+                .h(22.0)
+                .center()
+                .radius(5.0)
+                .border(1.0, p.edge)
+                .fill(p.panel.alpha(0.80))
+                .child(caption("Ctrl+Enter", &p)),
+        );
         if state.drafts.len() > 1 && !state.active.as_ref().is_some_and(|(id, _)| *id == d.id) {
             heading = heading.child(
                 close_button("close".into(), "Close request", &p).on_press_tx(State::close_draft),
@@ -1496,6 +1527,9 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         let mut work = workspace.child(heading);
         if !state.response_focused {
             work = work.child(composer(state, &p, &kit, &mut layers));
+        } else if state.active_draft_index() == Some(state.selected) {
+            work = work
+                .child(button("request-action", "Cancel", None, false, &p).on_press(State::cancel));
         }
         if state.notice.starts_with("Imported ") {
             work = work.child(caption(&state.notice, &p));
@@ -1510,7 +1544,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
             1.82,
             [
                 (0.0, p.rail),
-                (0.38, p.canvas.mix(p.accent, 0.13)),
+                (0.38, p.canvas.mix(p.accent, 0.035)),
                 (0.76, p.canvas),
                 (1.0, p.panel),
             ],
@@ -1523,7 +1557,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
                 .grow(1.0)
                 .shrink()
                 .min_h(0.0)
-                .child(sidebar(state, &p))
+                .child(sidebar(state, &library))
                 .child(workspace),
         )
         .children(layers)

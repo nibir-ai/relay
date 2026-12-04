@@ -3,9 +3,9 @@ name: Verify native desktop
 on:
   push:
     branches: [main, unstable, stable]
-    paths: ['apps/desktop-native/**', 'apps/web/public/brand/connection-cable.svg', '.github/workflows/desktop-native.yml']
+    paths: ['apps/desktop-native/**', 'apps/web/public/brand/relay-symbol.svg', '.github/workflows/desktop-native.yml']
   pull_request:
-    paths: ['apps/desktop-native/**', 'apps/web/public/brand/connection-cable.svg', '.github/workflows/desktop-native.yml']
+    paths: ['apps/desktop-native/**', 'apps/web/public/brand/relay-symbol.svg', '.github/workflows/desktop-native.yml']
 
 permissions:
   contents: read

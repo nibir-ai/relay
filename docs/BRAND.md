@@ -1,6 +1,6 @@
 # Relay identity
 
-Relay is a local API tester. Its mark combines a lowercase r with a baseline cursor, using the same squared lettering as the wordmark. It belongs beside the work: compact in the header, recognizable in a browser tab, and legible in one color. The browser title is `Relay - <application title>`, taken from the host application. The standalone tester adopts the discovered OpenAPI title.
+Relay is a local API tester. Its mark combines two plug housings and a connecting cable in the silhouette of an R. It belongs beside the work: compact in the header, recognizable in a browser tab, and legible in one color. The browser title is `Relay - <application title>`, taken from the host application. The standalone tester adopts the discovered OpenAPI title.
 
 ## Master assets
 
@@ -10,7 +10,7 @@ Original geometry lives in [brand_assets.py](../scripts/brand_assets.py). Run `p
 - [Light logo](../apps/web/public/brand/relay-logo-light.svg): darker blue mark and charcoal lettering.
 - [Black](../apps/web/public/brand/relay-logo-black.svg) and [white](../apps/web/public/brand/relay-logo-white.svg): monochrome applications.
 - [Symbol](../apps/web/public/brand/relay-symbol.svg) and [wordmark](../apps/web/public/brand/relay-wordmark.svg): independent white alpha masters for theme-aware application.
-- [Icon](../apps/web/public/brand/relay-icon.svg): a transparent favicon with foreground/cursor colors that adapt to the browser's light or dark scheme.
+- [Icon](../apps/web/public/brand/relay-icon.svg): a cobalt tile with the white plug mark.
 - [Identity sheet](../apps/web/public/brand/identity.html): preview and SVG downloads, served at `/relay/brand/identity.html` in a native backend.
 
 ## Use

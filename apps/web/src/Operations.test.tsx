@@ -132,3 +132,10 @@ it("defaults to Done and displays Git creator separately from status updater", (
   expect(screen.getByText("Last committed change by Code Editor")).toBeVisible();
   expect(screen.getByText("Status updated by Status Editor")).toBeVisible();
 });
+
+it("opens a group from the overview after its navigation section was collapsed", () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "Close all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Browse Items endpoints" }));
+  expect(screen.getByText("Test GET request")).toBeVisible();
+});

@@ -137,7 +137,7 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 
 The 0.1.1 candidate puts the endpoint catalog beside a dedicated inspector. Select an operation to read its parameters and documented responses, send a request or bookmark its reference. The light Cobalt Glass theme is the default for new sessions. Existing browser theme choices are retained. FastAPI applications can [open Relay from /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).
 
-The web and native workbenches connect the Request and Response controls with a two-plug cable. Request opens the editor and Response expands the result. Switching views preserves the draft.
+The Relay mark depicts two plugs connected by a cable in the shape of an R. The web and desktop workspaces share this identity.
 
 The Rust desktop preview adds an expandable response pane and places the collection environment next to the theme selector. Windows, Debian, Fedora and Arch are desktop release targets. Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open. The public backend package is 0.1.0 until the 0.1.1 release checks pass.
 

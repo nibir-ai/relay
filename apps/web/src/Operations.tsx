@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown, LockKeyhole, Search, X } from "lucide-react";
+import { ArrowUpRight, FolderOpen, ChevronDown, ChevronsDownUp, ChevronsUpDown, LockKeyhole, Search, X } from "lucide-react";
 import { Method } from "./Explorer";
 import { progressLabels, progressValues } from "./progress";
 import type { Endpoint, Progress, Snapshot, Workspace } from "./types";
@@ -93,7 +93,7 @@ export default function Operations({
   return (
     <div className={`api-workbench ${active ? "has-selection" : ""}`}>
       <nav className="contract-index" aria-label="Endpoint catalog">
-        <h2 className="index-title">Endpoints</h2>
+        <h2 className="index-title"><FolderOpen size={18} aria-hidden="true" />Endpoints</h2>
         <div className="operation-toolbar">
           <label className="search">
             <Search size={17} />
@@ -277,12 +277,19 @@ export default function Operations({
             requestAnimationFrame(() => searchRef.current?.focus());
           }}>Back to endpoints</button>
           <header className="inspector-heading">
-            <span>{active.tags[0] ?? "Endpoints"}</span>
-            <h2 ref={inspectorTitle} tabIndex={-1}><Method method={active.method} /><code>{active.path}</code></h2>
+            <span className="inspector-breadcrumb"><FolderOpen size={14} aria-hidden="true" />{active.tags[0] ?? "Endpoints"}</span>
+            <h2 ref={inspectorTitle} tabIndex={-1}>{active.summary || active.path}</h2>
+            {active.description && active.description !== active.summary && <p>{active.description}</p>}
           </header>
           <div className="operation-content">
+            {meta?.contract_changed && <div className="contract-notice" role="status">
+              <strong>Contract changed — review required</strong>
+              <p>{meta.changed_sections?.length ? `Changed: ${meta.changed_sections.join(", ")}.` : "The current contract differs from the recorded status."} Retest and explicitly choose a status after review.</p>
+              <small>This comparison does not classify breaking changes.</small>
+            </div>}
+            <OperationContract endpoint={active} />
+            {render(active, authFocus.id === active.id ? authFocus.revision : 0)}
             <div className="operation-description">
-              <p>{active.description || active.summary}</p>
               {meta?.updated_by && (
                 <small>
                   {meta.contract_changed
@@ -293,11 +300,6 @@ export default function Operations({
               )}
               {meta?.updated_at && <small>Updated <time dateTime={meta.updated_at}>{new Date(meta.updated_at).toLocaleString()}</time></small>}
             </div>
-            {meta?.contract_changed && <div className="contract-notice" role="status">
-              <strong>Contract changed — review required</strong>
-              <p>{meta.changed_sections?.length ? `Changed: ${meta.changed_sections.join(", ")}.` : "The current contract differs from the recorded status."} Retest and explicitly choose a status after review.</p>
-              <small>This comparison does not classify breaking changes.</small>
-            </div>}
             {meta?.source && <div className="operation-source">
               {meta.source.created_by && <span>Introduced by {meta.source.created_by.name}</span>}
               {!meta.source.created_by && <span>{meta.source.state === "uncommitted" ? "Not committed" : "Git author unavailable"}</span>}
@@ -305,8 +307,6 @@ export default function Operations({
               {meta.source.state === "uncommitted" && <span>Uncommitted changes</span>}
               {meta.source.file && <code title={meta.source.commit}>{meta.source.file}:{meta.source.line}</code>}
             </div>}
-            <OperationContract endpoint={active} />
-            {render(active, authFocus.id === active.id ? authFocus.revision : 0)}
             {noteDrafts && saveNote && <Handoff key={active.id} endpoint={active} meta={meta} activity={workspace.activity}
               drafts={noteDrafts} save={(note) => saveNote(active, note)} busy={busy} />}
 
@@ -314,7 +314,7 @@ export default function Operations({
         </section>
       ) : snapshot && snapshot.endpoints.length > 0 ? (
         <section className="contract-overview" aria-label="API overview">
-          <header><img className="overview-art" src="./brand/relay-patch.svg" width="180" height="100" alt="" /><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></header>
+          <header><div className="overview-print" aria-hidden="true"><i/><b/></div><h2>API overview</h2><p>{snapshot.endpoints.length} endpoints in {groupCount} {groupCount === 1 ? "group" : "groups"}</p></header>
           <div className="method-chart" aria-hidden="true">{[...counts].map(([verb, count]) =>
             <span key={verb} className={`method-${verb.toLowerCase()}`} style={{ flex: count }} />)}</div>
           <div className="overview-methods">{[...counts].map(([verb, count]) =>
@@ -322,7 +322,26 @@ export default function Operations({
               aria-pressed={method === verb} aria-label={`Filter ${verb} endpoints`}>
               <Method method={verb}/><span>{count}</span>
             </button>)}</div>
-          <p>Select an endpoint to inspect its contract and send a request.</p>
+          <div className="group-directory">
+            {[...groups].map(([tag, routes]) => {
+              function openRoute(id: string) {
+                setCollapsed(previous => { const next = new Set(previous); next.delete(tag); return next; });
+                select(id);
+              }
+              return <section key={tag}>
+                <button aria-label={`Browse ${tag} endpoints`} onClick={() => openRoute(routes[0].id)}>
+                  <FolderOpen size={19} aria-hidden="true" />
+                  <span><strong>{tag}</strong><small>{routes.length} {routes.length === 1 ? "endpoint" : "endpoints"}</small></span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </button>
+                {routes.slice(0, 3).map(route => <button className="route-preview" key={route.id}
+                  aria-label={`Inspect ${route.method} ${route.path}`} onClick={() => openRoute(route.id)}>
+                  <Method method={route.method} /><code>{route.path}</code>
+                  <span>{route.summary}</span>
+                </button>)}
+              </section>;
+            })}
+          </div>
         </section>
       ) : null}
     </div>

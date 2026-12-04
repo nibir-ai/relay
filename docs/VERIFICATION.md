@@ -1,5 +1,9 @@
 # Release verification
 
+## 0.1.1 workbench candidate
+
+Fresh local wheel and npm tarball installations served the redesigned workbench from FastAPI, Express, Fastify and Node HTTP. Browser checks covered keyboard navigation, user and admin credentials, real responses, both reviewed export formats, five themes and 320- and 390-pixel layouts. The ordinary unpacked Windows executable accepted a URL through Windows UI Automation, preserved it while switching focus between editor and response, and returned HTTP 200. The loopback server observed exactly one request. Installer lifecycle and Linux desktop distribution checks remain open.
+
 ## Native Windows auth profiles
 
 All 24 locked Rust tests passed in both debug and optimized modes. The development window sent independent Bearer, Basic and API key requests to a loopback server. Tests confirmed that only explicitly remembered profiles reopen and that a damaged credential file stays intact.

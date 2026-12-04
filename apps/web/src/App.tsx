@@ -265,7 +265,7 @@ export default function App() {
       <header className="topbar">
         <a className="brand" href="./" aria-label="Relay API reference">
           <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-wordmark" aria-hidden="true" />
+          <span className="brand-type" aria-hidden="true">Relay</span>
         </a>
         <span className="topbar-purpose">API reference</span>
         <div className="topbar-actions">

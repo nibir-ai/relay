@@ -5,10 +5,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps/web/public/brand"
 OUT.mkdir(parents=True, exist_ok=True)
 
-# A lowercase r and baseline cursor belong to the same squared lettering.
-LETTER = "M5 8H11V12L15 8H29V14H18L11 21V34H5Z"
-CURSOR = "M22 28H36V34H22Z"
-MARK = f"{LETTER} {CURSOR}"
+# Two plug housings follow the upper stroke and diagonal leg of an R.
+TOP = "M5 5h20a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+LEG = "M14 24l3-4a1.8 1.8 0 0 1 2.5-.3l13.7 10.5a1.8 1.8 0 0 1 .3 2.5l-3.3 4.3a1.8 1.8 0 0 1-2.5.3L14.4 27a2 2 0 0 1-.4-3z"
+CABLE = "M28 9.5c9 0 10 8-2 9.9l-7 1.1c-5.8.9-7.8 2.5-5.2 4.5"
 # Original squared lowercase lettering, with a descending y.
 WORD = (
     "M2 10H8V14L12 10H21V16H14L8 22V34H2Z "
@@ -24,7 +24,10 @@ def svg(viewbox, content, label):
 
 
 def mark(fill):
-    return f'<path d="{MARK}" fill="{fill}"/>'
+    return (
+        f'<path d="{CABLE}" fill="none" stroke="{fill}" stroke-width="2.2" stroke-linecap="round"/>'
+        f'<path d="{TOP} {LEG} M27.5 7h2.8v5h-2.8z M12.3 23.6l1.4-1.8 1.9 1.5-1.4 1.8z" fill="{fill}"/>'
+    )
 
 
 def word(fill):
@@ -36,13 +39,13 @@ def lockup(symbol, lettering):
 
 
 assets = {
-    "relay-symbol.svg": svg("0 0 40 40", mark("#fff"), "Relay symbol"),
+    "relay-symbol.svg": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Relay symbol">' + mark("#fff") + "</svg>\n",
     "relay-wordmark.svg": svg("0 0 136 48", word("#fff"), "Relay wordmark"),
     "relay-logo.svg": svg("0 0 196 48", lockup("#67b0e8", "#dadada"), "Relay"),
     "relay-logo-light.svg": svg("0 0 196 48", lockup("#245f9a", "#232c38"), "Relay"),
     "relay-logo-black.svg": svg("0 0 196 48", lockup("#10191d", "#10191d"), "Relay"),
     "relay-logo-white.svg": svg("0 0 196 48", lockup("#fff", "#fff"), "Relay"),
-    "relay-icon.svg": svg("1 4 38 34", '<style>.letter{fill:#232c38}.cursor{fill:#245f9a}@media(prefers-color-scheme:dark){.letter{fill:#e4e7e9}.cursor{fill:#67b0e8}}</style>' + f'<path class="letter" d="{LETTER}"/><path class="cursor" d="{CURSOR}"/>', "Relay"),
+    "relay-icon.svg": svg("0 0 40 40", '<rect width="40" height="40" rx="9" fill="#294ce4"/><g transform="translate(3 3) scale(.85)">' + mark("#fff") + "</g>", "Relay"),
 }
 for name, content in assets.items():
     (OUT / name).write_text(content, encoding="utf-8")

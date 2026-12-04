@@ -59,6 +59,8 @@ impl Pair {
 }
 
 struct RecentResult {
+    draft_id: u64,
+    title: String,
     method: String,
     status: u16,
     elapsed_ms: u128,
@@ -639,6 +641,8 @@ impl State {
                     self.history.insert(
                         0,
                         RecentResult {
+                            draft_id: id,
+                            title: draft.title(),
                             method,
                             status: response.status,
                             elapsed_ms: response.elapsed_ms,
@@ -919,10 +923,6 @@ mod tests {
         for _ in 0..5 {
             press(&mut runtime, Key::Tab);
         }
-        assert_focus(&runtime, "show-request");
-        press(&mut runtime, Key::Tab);
-        assert_focus(&runtime, "focus-response");
-        press(&mut runtime, Key::Tab);
         assert_focus(&runtime, "method-trigger");
         press(&mut runtime, Key::Enter);
         assert_eq!(runtime.state.menu, Some("method"));
@@ -1147,6 +1147,25 @@ mod tests {
     }
 
     #[test]
+    fn recent_result_opens_its_draft_without_sending_again() {
+        let mut state = State::default();
+        state.drafts.push(Draft::new(2));
+        state.history.push(RecentResult {
+            draft_id: 2,
+            title: "Invoices".into(),
+            method: "GET".into(),
+            status: 200,
+            elapsed_ms: 8,
+        });
+        let mut runtime = Runtime::new(state, workspace::view, (640.0, 490.0), Env::default());
+        runtime.frame(0.0);
+        click(&mut runtime, "recent-0");
+        assert_eq!(runtime.state.draft().id, 2);
+        assert!(runtime.state.active.is_none());
+        assert_focus(&runtime, "request-name");
+    }
+
+    #[test]
     fn expanding_response_and_escape_preserve_the_editor_draft() {
         let mut runtime = Runtime::new(
             State::default(),
@@ -1159,12 +1178,6 @@ mod tests {
         runtime.paste("https://example.test/items");
         click(&mut runtime, "focus-response");
         assert!(runtime.find("url").is_none());
-        click(&mut runtime, "focus-response");
-        assert!(runtime.find("url").is_none());
-        click(&mut runtime, "show-request");
-        assert!(runtime.find("url").is_some());
-        assert!(runtime.state.active.is_none());
-        click(&mut runtime, "focus-response");
         press(&mut runtime, Key::Escape);
         assert!(runtime.find("url").is_some());
         assert_eq!(runtime.state.draft().url.text, "https://example.test/items");
