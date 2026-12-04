@@ -1,8 +1,7 @@
 /* Functional palette roles remain stable across terminal-inspired schemes. */
 :root {
-  font-family: "JetBrains Mono Variable", "Cascadia Code", monospace;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
   font-size: 100%;
-  zoom: 0.9;
   --type-caption: 0.8125rem;
   --type-meta: 0.875rem;
   --type-ui: 0.9375rem;

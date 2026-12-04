@@ -16,7 +16,7 @@ use rune::{AppSpec, Key, KeyEvent, Latest, TextEdit, Tx};
 use tokio::sync::oneshot;
 use transport::{Auth, Request, Response};
 
-const THEMES: &[&str] = &["Everblush", "One Dark", "Gruvbox", "Nord", "Paper"];
+const THEMES: &[&str] = &["Everblush", "One Dark", "Gruvbox", "Nord", "Cobalt Glass"];
 const AUTH: &[&str] = &["None", "Bearer", "Basic", "API key"];
 const EDITORS: &[&str] = &[
     "Parameters",
@@ -59,6 +59,8 @@ impl Pair {
 }
 
 struct RecentResult {
+    draft_id: u64,
+    title: String,
     method: String,
     status: u16,
     elapsed_ms: u128,
@@ -219,6 +221,7 @@ struct State {
     menu: Option<&'static str>,
     editor: &'static str,
     response_view: ResponseView,
+    response_focused: bool,
     job: Latest<(u64, String, Result<Response, String>)>,
     active: Option<(u64, Option<oneshot::Sender<()>>)>,
     history: Vec<RecentResult>,
@@ -246,10 +249,11 @@ impl Default for State {
             drafts: vec![Draft::new(1)],
             selected: 0,
             next_id: 2,
-            theme: THEMES[0].into(),
+            theme: "Cobalt Glass".into(),
             menu: None,
             editor: EDITORS[0],
             response_view: ResponseView::Body,
+            response_focused: false,
             job: Latest::default(),
             active: None,
             history: Vec::new(),
@@ -569,6 +573,7 @@ impl State {
         self.environment_open = false;
         self.menu = None;
         self.selected = index;
+        self.response_focused = false;
         self.editor = EDITORS[0];
         self.response_view = ResponseView::Body;
         self.notice.clear();
@@ -636,6 +641,8 @@ impl State {
                     self.history.insert(
                         0,
                         RecentResult {
+                            draft_id: id,
+                            title: draft.title(),
                             method,
                             status: response.status,
                             elapsed_ms: response.elapsed_ms,
@@ -736,6 +743,11 @@ fn shortcut(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
         return false;
     }
+    if state.response_focused && event.key == Key::Escape {
+        state.response_focused = false;
+        tx.focus_when_shown("focus-response", true);
+        return true;
+    }
     if event.is_command('n') {
         state.new_draft(tx);
         return true;
@@ -748,9 +760,14 @@ fn shortcut(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
 }
 
 fn main() {
+    if rune::set_app_icon(include_bytes!("../assets/relay-icon.png")).is_err() {
+        eprintln!("Unable to load the Relay window icon.");
+    }
     rune::run(AppSpec {
         min_size: Some((640.0, 490.0)),
-        setup: Some(|state: &mut State, waker| state.job.set_waker(waker)),
+        setup: Some(|state: &mut State, waker| {
+            state.job.set_waker(waker);
+        }),
         poll: Some(|state: &mut State, _, _| state.poll()),
         on_key: Some(shortcut),
         ..AppSpec::new(
@@ -958,7 +975,7 @@ mod tests {
                     state,
                     workspace::view,
                     (640.0, 490.0),
-                    Env::new(theme != "Paper", scale),
+                    Env::new(theme != "Cobalt Glass", scale),
                 );
                 runtime.frame(0.0);
                 click(&mut runtime, "edit-Parameters");
@@ -1130,6 +1147,44 @@ mod tests {
         }));
         assert!(runtime.find("request-action").is_some());
         assert!(runtime.find("response").is_some());
+    }
+
+    #[test]
+    fn recent_result_opens_its_draft_without_sending_again() {
+        let mut state = State::default();
+        state.drafts.push(Draft::new(2));
+        state.history.push(RecentResult {
+            draft_id: 2,
+            title: "Invoices".into(),
+            method: "GET".into(),
+            status: 200,
+            elapsed_ms: 8,
+        });
+        let mut runtime = Runtime::new(state, workspace::view, (640.0, 490.0), Env::default());
+        runtime.frame(0.0);
+        click(&mut runtime, "recent-0");
+        assert_eq!(runtime.state.draft().id, 2);
+        assert!(runtime.state.active.is_none());
+        assert_focus(&runtime, "request-name");
+    }
+
+    #[test]
+    fn expanding_response_and_escape_preserve_the_editor_draft() {
+        let mut runtime = Runtime::new(
+            State::default(),
+            workspace::view,
+            (640.0, 490.0),
+            Env::default(),
+        );
+        runtime.frame(0.0);
+        click(&mut runtime, "url");
+        runtime.paste("https://example.test/items");
+        click(&mut runtime, "focus-response");
+        assert!(runtime.find("url").is_none());
+        press(&mut runtime, Key::Escape);
+        assert!(runtime.find("url").is_some());
+        assert_eq!(runtime.state.draft().url.text, "https://example.test/items");
+        assert_focus(&runtime, "focus-response");
     }
 
     #[test]

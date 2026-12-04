@@ -459,7 +459,7 @@ export default function Playground({
               <Code2 size={15} />
               Request
             </span>
-            <span>Request inputs</span>
+
           </div>
           <section className="request-panel">
             <div className="request-content">
@@ -820,7 +820,7 @@ export default function Playground({
           </div>
           <section className="response-panel">
             <div className="terminal-titlebar">
-              <span className="terminal-lights" aria-hidden="true"><i /><i /><i /></span>
+
               <code className="terminal-title" title={`${endpoint.method} ${endpoint.path}`}>{endpoint.method} {endpoint.path}</code>
               <button className="secondary-button response-focus" aria-pressed={responseFocused} onClick={() => setResponseFocused((value) => !value)}>
                 {responseFocused ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
@@ -920,7 +920,7 @@ export default function Playground({
               </>
             ) : (
               <div className="response-empty">
-                <Terminal size={23} />
+                <Terminal size={23} aria-hidden="true" />
                 <h3>{running ? "Waiting for your API…" : "No response yet"}</h3>
                 <p>
                   {running

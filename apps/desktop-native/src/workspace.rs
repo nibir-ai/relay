@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use rune::color::hex;
 use rune::{
-    Color, Cx, El, Icon, ScrollSpec, Span, TextEdit, TextStyle, col, el, icon, row, text,
-    text_input,
+    Color, Curve, Cx, Easing, El, Icon, ScrollSpec, Span, TextEdit, TextStyle, Transition, col, el,
+    icon, row, text, text_input,
 };
 use rune_kit::{Kit, PaletteFocus, PaletteSeed, Select, SelectAppearance};
 
@@ -16,7 +16,7 @@ use crate::{
 
 const LABEL: TextStyle = TextStyle::new(12.0, 550.0);
 const SMALL: TextStyle = TextStyle::new(11.0, 500.0);
-const TITLE: TextStyle = TextStyle::new(15.0, 650.0);
+const TITLE: TextStyle = TextStyle::new(16.0, 675.0);
 const CODE: TextStyle = TextStyle::new(13.0, 430.0).mono();
 const SCROLL: ScrollSpec = ScrollSpec {
     stick_bottom: false,
@@ -25,7 +25,7 @@ const SCROLL: ScrollSpec = ScrollSpec {
 static RELAY: Icon = Icon {
     name: "relay-symbol",
     view: 40.0,
-    body: r#"<path fill="currentColor" d="M5 8H11V12L15 8H29V14H18L11 21V34H5Z M22 28H36V34H22Z"/>"#,
+    body: include_str!("../../web/public/brand/relay-symbol.svg"),
 };
 static PLUS: Icon = Icon {
     name: "add",
@@ -47,11 +47,20 @@ static CLOSE: Icon = Icon {
     view: 16.0,
     body: r#"<path d="m4 4 8 8m0-8-8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>"#,
 };
-static CODE_ICON: Icon = Icon {
-    name: "response",
-    view: 24.0,
-    body: r#"<path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-13-4 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>"#,
+static EXCHANGE: Icon = Icon {
+    name: "http-exchange",
+    view: 48.0,
+    body: r#"<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16h9c5 0 5 8 10 8h15m-5-5 5 5-5 5"/><path opacity=".5" d="M42 33h-9c-5 0-5-8-10-8H8m5-5-5 5 5 5"/></g>"#,
 };
+
+fn response_arrival(element: El) -> El {
+    element
+        .transition(Transition::offset(0.0, 3.0).combined(Transition::opacity()))
+        .transition_motion(
+            Curve::tween(0.16, Easing::EASE_OUT),
+            Curve::tween(0.08, Easing::EASE_IN),
+        )
+}
 
 struct Palette {
     canvas: Color,
@@ -87,8 +96,8 @@ fn palette(theme: &str) -> Palette {
             "#272d3a", "#202531", "#303746", "#232a36", "#434e62", "#edf3fc", "#b9c5d9", "#96c9e2",
             "#15242d",
         ],
-        "Paper" => [
-            "#f5f6f3", "#eeefeb", "#ffffff", "#fbfcf9", "#d3dad5", "#1c2b29", "#53645e", "#146b58",
+        "Cobalt Glass" => [
+            "#f3f5fa", "#e5eaf5", "#ffffff", "#fafbfe", "#d5dce9", "#16213a", "#53627a", "#294ce4",
             "#ffffff",
         ],
         _ => [
@@ -97,7 +106,7 @@ fn palette(theme: &str) -> Palette {
         ],
     };
     let [canvas, rail, panel, input, edge, text, muted, accent, ink] = colors.map(color);
-    let light = theme == "Paper";
+    let light = theme == "Cobalt Glass";
     Palette {
         canvas,
         rail,
@@ -163,6 +172,12 @@ fn button(key: &str, label: &str, glyph: Option<&'static Icon>, primary: bool, p
         .center()
         .radius(6.0)
         .fill(bg)
+        .press_scale(if primary { 0.965 } else { 0.982 })
+        .press_motion(
+            Curve::tween(0.07, Easing::EASE_OUT),
+            Curve::tween(0.13, Easing::EASE_OUT),
+        )
+        .press_fill(bg.mix(ink, 0.14))
         .hover_fill(hover)
         .focus_ring(2.0, 1.0, p.accent)
         .child(content)
@@ -519,7 +534,7 @@ fn environment_select(state: &State, kit: &Kit, layers: &mut Vec<El>) -> El {
     .press_on_return()
 }
 
-fn organize(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
+fn organize(state: &State, p: &Palette) -> El {
     let draft = state.draft();
     let names = row()
         .w_full()
@@ -549,14 +564,10 @@ fn organize(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
         group.child(caption("Name a collection to use environments.", p).wrap())
     } else {
         group.child(
-            row()
-                .gap(8.0)
-                .items_center()
-                .child(environment_select(state, kit, layers))
-                .child(
-                    button("manage-environments", "Manage environments", None, false, p)
-                        .on_press_tx(State::open_environments),
-                ),
+            row().gap(8.0).items_center().child(
+                button("manage-environments", "Manage environments", None, false, p)
+                    .on_press_tx(State::open_environments),
+            ),
         )
     }
 }
@@ -833,22 +844,24 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
             editor_text("Request body", &d.body, "Enter a request body", 82.0, p)
                 .on_edit(|s: &mut State| &mut s.draft_mut().body),
         ),
-        "Organize" => organize(state, p, kit, layers),
+        "Organize" => organize(state, p),
         "Preview" => request_preview(state, p),
         _ => auth(state, p, kit, layers),
     };
     col()
         .w_full()
-        .gap(9.0)
+        .fill(p.panel)
+        .radius(12.0)
+        .border(1.0, p.edge)
         .child(
             row()
                 .items_center()
                 .w_full()
                 .gap(7.0)
-                .padding(5.0)
-                .radius(8.0)
-                .fill(p.input)
-                .border(1.0, p.edge)
+                .padding(7.0)
+                .radius(12.0)
+                .backdrop_blur(7.0)
+                .gradient(p.panel, p.input)
                 .child(method)
                 .child(target)
                 .child(send),
@@ -856,9 +869,7 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
         .child(
             col()
                 .w_full()
-                .fill(p.panel)
-                .radius(8.0)
-                .border(1.0, p.edge)
+                .border_sides([1.0, 0.0, 0.0, 0.0], p.edge)
                 .child(
                     row()
                         .role("tablist")
@@ -889,26 +900,57 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
         .px(12.0)
         .h(38.0)
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
-        .child(text("Response").font(TITLE).color(p.text));
+        .child(
+            row()
+                .items_center()
+                .gap(8.0)
+                .child(text("Response").font(TITLE).color(p.text))
+                .child(
+                    button(
+                        "focus-response",
+                        if state.response_focused {
+                            "Show request"
+                        } else {
+                            "Expand"
+                        },
+                        None,
+                        false,
+                        p,
+                    )
+                    .label(if state.response_focused {
+                        "Show request editor"
+                    } else {
+                        "Expand response pane"
+                    })
+                    .h(26.0)
+                    .on_press_tx(|s: &mut State, tx| {
+                        s.response_focused = !s.response_focused;
+                        tx.focus_when_shown("focus-response", true);
+                    }),
+                ),
+        );
     let (top, content) = if let Some(result) = &d.response {
         let tone = status_color(result.status, p);
-        let status = row()
-            .items_center()
-            .gap(10.0)
-            .child(
-                el().h(23.0)
-                    .px(7.0)
-                    .center()
-                    .radius(4.0)
-                    .fill(p.panel.mix(tone, if p.light { 0.11 } else { 0.07 }))
-                    .child(
-                        text(format!("{} {}", result.status, result.reason))
-                            .font(LABEL)
-                            .color(tone),
-                    ),
-            )
-            .child(caption(format!("{} ms", result.elapsed_ms), p))
-            .child(caption(format!("{} B", result.bytes), p));
+        let status = response_arrival(
+            row()
+                .key(format!("status-{}-{}", d.id, result.status))
+                .items_center()
+                .gap(10.0)
+                .child(
+                    el().h(23.0)
+                        .px(7.0)
+                        .center()
+                        .radius(4.0)
+                        .fill(p.panel.mix(tone, if p.light { 0.11 } else { 0.07 }))
+                        .child(
+                            text(format!("{} {}", result.status, result.reason))
+                                .font(LABEL)
+                                .color(tone),
+                        ),
+                )
+                .child(caption(format!("{} ms", result.elapsed_ms), p))
+                .child(caption(format!("{} B", result.bytes), p)),
+        );
         let formatted = result
             .pretty_body
             .as_ref()
@@ -1075,7 +1117,27 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
                 .padding(12.0)
                 .gap(5.0)
                 .fill(p.input)
-                .child(icon(&CODE_ICON, 23.0).color(tone))
+                .radial_gradient(
+                    [0.5, 0.56],
+                    [280.0, 150.0],
+                    [
+                        (0.0, p.accent.alpha(if p.light { 0.08 } else { 0.10 })),
+                        (1.0, Color::TRANSPARENT),
+                    ],
+                )
+                .child(response_arrival(
+                    el().key(if busy {
+                        "exchange-wait"
+                    } else {
+                        "exchange-status"
+                    })
+                    .size(46.0, 46.0)
+                    .radius(13.0)
+                    .fill(p.panel)
+                    .border(1.0, p.edge)
+                    .center()
+                    .child(icon(&EXCHANGE, 28.0).color(tone)),
+                ))
                 .child(text(title).font(TITLE).color(p.text))
                 .child(caption(detail, p).wrap()),
         )
@@ -1152,6 +1214,11 @@ fn sidebar(state: &State, p: &Palette) -> El {
     let show_groups = grouped
         .keys()
         .any(|(collection, folder)| !collection.is_empty() || !folder.is_empty());
+    let group_count = grouped
+        .keys()
+        .map(|(collection, _)| *collection)
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
     let drafts = grouped
         .into_iter()
         .flat_map(|((collection, folder), group)| {
@@ -1174,24 +1241,44 @@ fn sidebar(state: &State, p: &Palette) -> El {
                 .into_iter()
                 .chain(group.into_iter().map(request_row))
         });
-    let history = state.history.iter().map(|entry| {
-        row()
-            .items_center()
-            .gap(6.0)
-            .px(7.0)
-            .h(24.0)
+    let history = state.history.iter().enumerate().map(|(slot, entry)| {
+        let line = col()
+            .key(format!("recent-{slot}"))
+            .px(8.0)
+            .py(5.0)
+            .gap(2.0)
+            .radius(6.0)
+            .child(text(&entry.title).font(LABEL).color(p.text).truncate())
             .child(
-                text(&entry.method)
-                    .font(SMALL.mono())
-                    .color(p.muted)
-                    .w(47.0),
-            )
-            .child(
-                text(entry.status.to_string())
-                    .font(SMALL.mono())
-                    .color(status_color(entry.status, p)),
-            )
-            .child(caption(format!("{} ms", entry.elapsed_ms), p))
+                row()
+                    .items_center()
+                    .gap(6.0)
+                    .child(text(&entry.method).font(SMALL.mono()).color(p.muted))
+                    .child(
+                        text(entry.status.to_string())
+                            .font(SMALL.mono())
+                            .color(status_color(entry.status, p)),
+                    )
+                    .child(caption(format!("{} ms", entry.elapsed_ms), p)),
+            );
+        if let Some(index) = state
+            .drafts
+            .iter()
+            .position(|draft| draft.id == entry.draft_id)
+        {
+            line.role("button")
+                .label(format!("Open request {}", entry.title))
+                .focusable(true)
+                .press_on_return()
+                .hover_fill(p.panel)
+                .focus_ring(2.0, -1.0, p.accent)
+                .on_press_tx(move |s: &mut State, tx| {
+                    s.select(index);
+                    tx.focus_when_shown("request-name", true);
+                })
+        } else {
+            line
+        }
     });
     let recent = col()
         .key("recent-results")
@@ -1200,12 +1287,15 @@ fn sidebar(state: &State, p: &Palette) -> El {
         .min_h(0.0)
         .scroll(SCROLL);
     col()
-        .w(179.0)
+        .w_frac(0.22)
+        .min_w(168.0)
+        .max_w(256.0)
         .fill(p.rail)
+        .linear_gradient(2.6, [(0.0, p.panel), (1.0, p.rail)])
         .padding(10.0)
         .gap(7.0)
         .border_sides([0.0, 1.0, 0.0, 0.0], p.edge)
-        .child(button("new", "New request", Some(&PLUS), false, p).on_press_tx(State::new_draft))
+        .child(button("new", "New request", Some(&PLUS), true, p).on_press_tx(State::new_draft))
         .child(
             button("import", "Import Postman", Some(&IMPORT), false, p)
                 .on_press_tx(State::open_import),
@@ -1216,8 +1306,8 @@ fn sidebar(state: &State, p: &Palette) -> El {
                 .justify_between()
                 .h(22.0)
                 .px(4.0)
-                .child(caption("REQUESTS", p))
-                .child(caption(state.drafts.len().to_string(), p)),
+                .child(text("Collections").font(TITLE).color(p.text))
+                .child(caption(group_count.to_string(), p)),
         )
         .child(
             col()
@@ -1238,10 +1328,10 @@ fn sidebar(state: &State, p: &Palette) -> El {
                 .h(26.0)
                 .px(4.0)
                 .border_sides([1.0, 0.0, 0.0, 0.0], p.edge)
-                .child(caption("RECENT RESULTS", p)),
+                .child(text("Recent results").font(LABEL).color(p.text)),
         )
         .child(if state.history.is_empty() {
-            recent.child(caption("Responses appear here", p))
+            recent.child(caption("No requests sent", p))
         } else {
             recent.children(history)
         })
@@ -1312,6 +1402,23 @@ fn import_view(state: &State, p: &Palette) -> El {
 
 pub fn view(state: &State, _: &mut Cx<State>) -> El {
     let p = palette(&state.theme);
+    let library = if p.light {
+        Palette {
+            canvas: color("#132447"),
+            rail: color("#112142"),
+            panel: color("#1c3459"),
+            input: color("#243e63"),
+            edge: color("#395274"),
+            text: color("#f0f6ff"),
+            muted: color("#bacbe4"),
+            accent: color("#a8c6ff"),
+            ink: color("#122449"),
+            light: false,
+            ..palette("Nord")
+        }
+    } else {
+        palette(&state.theme)
+    };
     let kit = Kit::from_palette_focus(
         PaletteSeed {
             bg: p.canvas,
@@ -1321,39 +1428,60 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         PaletteFocus::Accent,
     );
     let mut layers = Vec::new();
-    let theme = select("theme", "Color scheme", THEMES, &state.theme, 116.0, state)
+    let theme = select("theme", "Color scheme", THEMES, &state.theme, 143.0, state)
         .on_choose(|s: &mut State, value, _| {
             s.theme = value.into();
             s.menu = None;
         })
         .build(&kit, &mut layers)
         .press_on_return();
+    let draft = state.draft();
+    let collection = draft.collection.text.trim();
+    let location = if collection.is_empty() {
+        "Local workspace"
+    } else {
+        collection
+    };
     let top = row()
-        .h(46.0)
-        .px(13.0)
+        .h(54.0)
+        .px(15.0)
         .items_center()
         .justify_between()
-        .fill(p.rail)
+        .fill(p.rail.alpha(0.72))
+        .gradient(p.panel.alpha(0.48), p.rail.alpha(0.12))
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
         .child(
             row()
                 .items_center()
                 .gap(9.0)
                 .child(
-                    el().size(26.0, 26.0)
+                    el().size(34.0, 34.0)
                         .center()
                         .radius(6.0)
                         .fill(p.accent)
-                        .child(icon(&RELAY, 18.0).color(p.ink)),
+                        .child(icon(&RELAY, 28.0).color(p.ink)),
                 )
                 .child(
                     text("Relay")
-                        .font(TextStyle::new(16.0, 675.0))
+                        .font(TextStyle::new(20.0, 700.0))
                         .color(p.text),
                 )
-                .child(caption("/   Local workspace", &p)),
+                .child(
+                    text(location)
+                        .font(LABEL)
+                        .color(p.muted)
+                        .shrink()
+                        .min_w(0.0)
+                        .truncate(),
+                ),
         )
-        .child(theme);
+        .child({
+            let mut controls = row().items_center().gap(8.0);
+            if !state.import_open && !state.environment_open && !collection.is_empty() {
+                controls = controls.child(environment_select(state, &kit, &mut layers));
+            }
+            controls.child(theme)
+        });
     let workspace = col()
         .grow(1.0)
         .shrink()
@@ -1367,7 +1495,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         workspace.child(environments_view(state, &p, &kit, &mut layers))
     } else {
         let d = state.draft();
-        let title = text_input(&d.name, TextStyle::new(19.0, 650.0))
+        let title = text_input(&d.name, TextStyle::new(27.0, 690.0))
             .key("request-name")
             .label("Request name")
             .single_line()
@@ -1376,25 +1504,33 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
             .grow(1.0)
             .min_w(0.0)
             .shrink()
-            .h(28.0)
+            .h(35.0)
             .px(4.0)
             .radius(4.0)
             .hover_fill(p.panel)
             .focus_ring(2.0, -1.0, p.accent)
             .on_edit(|s: &mut State| &mut s.draft_mut().name);
-        let mut heading = row()
-            .items_center()
-            .gap(9.0)
-            .child(title)
-            .child(caption("Ctrl+Enter", &p));
+        let mut heading = row().items_center().gap(9.0).child(title).child(
+            el().px(7.0)
+                .h(22.0)
+                .center()
+                .radius(5.0)
+                .border(1.0, p.edge)
+                .fill(p.panel.alpha(0.80))
+                .child(caption("Ctrl+Enter", &p)),
+        );
         if state.drafts.len() > 1 && !state.active.as_ref().is_some_and(|(id, _)| *id == d.id) {
             heading = heading.child(
                 close_button("close".into(), "Close request", &p).on_press_tx(State::close_draft),
             );
         }
-        let mut work = workspace
-            .child(heading)
-            .child(composer(state, &p, &kit, &mut layers));
+        let mut work = workspace.child(heading);
+        if !state.response_focused {
+            work = work.child(composer(state, &p, &kit, &mut layers));
+        } else if state.active_draft_index() == Some(state.selected) {
+            work = work
+                .child(button("request-action", "Cancel", None, false, &p).on_press(State::cancel));
+        }
         if state.notice.starts_with("Imported ") {
             work = work.child(caption(&state.notice, &p));
         }
@@ -1404,6 +1540,15 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
         .w_full()
         .h_full()
         .fill(p.canvas)
+        .linear_gradient(
+            1.82,
+            [
+                (0.0, p.rail),
+                (0.38, p.canvas.mix(p.accent, 0.035)),
+                (0.76, p.canvas),
+                (1.0, p.panel),
+            ],
+        )
         .on_key_preview(crate::shortcut)
         .child(top)
         .child(
@@ -1412,7 +1557,7 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
                 .grow(1.0)
                 .shrink()
                 .min_h(0.0)
-                .child(sidebar(state, &p))
+                .child(sidebar(state, &library))
                 .child(workspace),
         )
         .children(layers)

@@ -32,6 +32,17 @@ The wheel includes UI, fonts and branding. No Node, source clone, CDN, frontend 
 
 ![Relay's UI and request runner live inside your FastAPI application alongside its API routes. They use the same backend port.](assets/fastapi-native.png)
 
+### Use Relay at /docs in 0.1.1
+
+In the development application, disable FastAPI's built-in Swagger UI and opt in to the Relay entry point:
+
+```python
+app = FastAPI(docs_url=None)
+install_relay(app, as_docs=True)
+```
+
+Opening `/docs` takes you to the bundled tester on the same backend. The link also works when the application is mounted under a prefix. The OpenAPI JSON route and existing operations stay available. Relay refuses to replace an existing GET route at `/docs`. Keep the tester on loopback.
+
 ## Complete example
 
 ```python

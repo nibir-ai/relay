@@ -1,7 +1,7 @@
 name: Publish Relay to npm
 on:
   push:
-    tags: [npm-v0.1.0]
+    tags: [npm-v0.1.1]
 
 permissions:
   contents: read
@@ -18,14 +18,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.1.0" --jq .sha)
+          release_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v0.1.1" --jq .sha)
           test "$release_sha" = "$GITHUB_SHA"
-          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir dist --pattern relay-backend-0.1.0.tgz --pattern SHA256SUMS
+          gh release download v0.1.1 --repo "$GITHUB_REPOSITORY" --dir dist --pattern relay-backend-0.1.1.tgz --pattern SHA256SUMS
           cd dist
-          grep -E '  relay-backend-0[.]1[.]0[.]tgz$' SHA256SUMS | sha256sum --check --strict
+          grep -E '  relay-backend-0[.]1[.]1[.]tgz$' SHA256SUMS | sha256sum --check --strict
           rm SHA256SUMS
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: npm install --global npm@11
-      - run: npm publish ./dist/relay-backend-0.1.0.tgz --access public --provenance
+      - run: npm publish ./dist/relay-backend-0.1.1.tgz --access public --provenance
