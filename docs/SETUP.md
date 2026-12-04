@@ -20,7 +20,9 @@ python -m relay_backend init --project ./backend --apply
 npx relay-backend init --project ./backend --apply
 ```
 
-Review the preview first. Repeated initialization leaves existing Relay imports unchanged. Application factories, multiple applications, reassigned names, TypeScript, Fastify plugin ordering and unusual layouts receive manual instructions. Select a smaller project directory if a monorepo scan is ambiguous. Scans exclude dependency/build directories and symlinks, inspect at most 500 source files and cap each file at 512 KiB.
+Review the preview first. Repeated initialization leaves existing Relay imports unchanged. The upcoming backend beta can name a candidate file, function and mount call for a simple FastAPI factory that constructs one local app and returns it directly. Compare the candidate with your startup command and make the change manually. The factory stays untouched even with `--apply`.
+
+Multiple applications, branching factories, reassigned names, TypeScript, Fastify plugin ordering and unusual layouts receive general manual instructions. Select a smaller project directory if a monorepo scan is ambiguous. Scans exclude dependency/build directories and symlinks, inspect at most 500 source files and cap each file at 512 KiB.
 
 FastAPI: add `from relay_backend import install_relay` and `install_relay(app)` after creating your app, before Socket.IO wrapping. Fastify: register `@fastify/swagger` before `relayFastify`. Express: mount `relay()` before body parsers. Node requires generated OpenAPI; expose `/openapi.json` or pass `openapi` to the adapter. Restart with your normal backend command and open `/relay` on its existing port.
 
