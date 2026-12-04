@@ -25,6 +25,16 @@ import type {
   EndpointAuth,
 } from "./types";
 
+function linkedOperation() {
+  const hash = window.location.hash;
+  if (!hash.startsWith("#operation=")) return "";
+  try {
+    return decodeURIComponent(hash.slice("#operation=".length));
+  } catch {
+    return "";
+  }
+}
+
 export default function App() {
   const [health, setHealth] = useState<Health | null>(null);
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -32,7 +42,19 @@ export default function App() {
     endpoints: {},
     activity: [],
   });
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(linkedOperation);
+  useEffect(() => {
+    const restore = () => setSelected(linkedOperation());
+    window.addEventListener("hashchange", restore);
+    return () => window.removeEventListener("hashchange", restore);
+  }, []);
+  function selectOperation(id: string) {
+    setSelected(id);
+    const hash = id ? "#operation=" + encodeURIComponent(id) : "";
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, "", window.location.pathname + window.location.search + hash);
+    }
+  }
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -176,7 +198,8 @@ export default function App() {
         )
       ) {
         event.preventDefault();
-        searchRef.current?.focus();
+        if (window.matchMedia?.("(max-width: 820px)").matches) selectOperation("");
+        requestAnimationFrame(() => searchRef.current?.focus());
       }
     };
     window.addEventListener("keydown", keyboard);
@@ -240,7 +263,7 @@ export default function App() {
         Skip to APIs
       </a>
       <header className="topbar">
-        <a className="brand" href="/relay" aria-label="Relay API reference">
+        <a className="brand" href="./" aria-label="Relay API reference">
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-wordmark" aria-hidden="true" />
         </a>
@@ -319,16 +342,6 @@ export default function App() {
             </span>
           </div>
         </div>
-        <div className="sync-status" aria-live="polite">
-          <span>Schema: {schemaState}{schemaChanges && ` · ${schemaChanges}`}</span>
-          <span>Team statuses{workspace.status_sync?.mode && workspace.status_sync.mode !== "local" ? ` (${workspace.status_sync.mode})` : ""}: {workspaceError ? "Unavailable" : workspace.status_sync?.enabled ? workspace.status_sync.state : "Automatic sync disabled"}
-            {workspace.status_sync?.last_synced_at && ` · Last synced ${new Date(workspace.status_sync.last_synced_at).toLocaleTimeString()}`}</span>
-          {workspace.status_sync?.mode === "realtime" && workspace.status_sync.can_write === true && <button className="text-button" disabled={loading || saving} onClick={()=>setMigrationOpen(true)}>Import Git statuses</button>}
-          {workspace.status_sync?.can_write === false && <span>Read-only project access</span>}
-          {(workspaceError || workspace.status_sync?.error) && <p className="auth-error">{workspaceError || workspace.status_sync?.error}</p>}
-          {(schemaState === "Error" || workspaceError || workspace.status_sync?.error) && <button className="text-button" disabled={loading || saving} onClick={() => void sync()}>Retry refresh</button>}
-          {workspace.status_sync?.enabled && <button className="text-button" disabled={loading || saving || workspace.status_sync.state === "syncing"} onClick={() => void retryStatuses()}>Sync team statuses</button>}
-        </div>
         {error && (
           <div className="error" role="alert">
             <strong>Unable to complete the action</strong>
@@ -344,7 +357,7 @@ export default function App() {
           snapshot={snapshot}
           workspace={workspace}
           selected={selected}
-          select={setSelected}
+          select={selectOperation}
           search={search}
           setSearch={setSearch}
           searchRef={searchRef}
@@ -382,6 +395,16 @@ export default function App() {
             )
           }
         />
+        <div className="sync-status" aria-live="polite">
+          <span>Schema: {schemaState}{schemaChanges && ` · ${schemaChanges}`}</span>
+          <span>Team statuses{workspace.status_sync?.mode && workspace.status_sync.mode !== "local" ? ` (${workspace.status_sync.mode})` : ""}: {workspaceError ? "Unavailable" : workspace.status_sync?.enabled ? workspace.status_sync.state : "Automatic sync disabled"}
+            {workspace.status_sync?.last_synced_at && ` · Last synced ${new Date(workspace.status_sync.last_synced_at).toLocaleTimeString()}`}</span>
+          {workspace.status_sync?.mode === "realtime" && workspace.status_sync.can_write === true && <button className="text-button" disabled={loading || saving} onClick={()=>setMigrationOpen(true)}>Import Git statuses</button>}
+          {workspace.status_sync?.can_write === false && <span>Read-only project access</span>}
+          {(workspaceError || workspace.status_sync?.error) && <p className="auth-error">{workspaceError || workspace.status_sync?.error}</p>}
+          {(schemaState === "Error" || workspaceError || workspace.status_sync?.error) && <button className="text-button" disabled={loading || saving} onClick={() => void sync()}>Retry refresh</button>}
+          {workspace.status_sync?.enabled && <button className="text-button" disabled={loading || saving || workspace.status_sync.state === "syncing"} onClick={() => void retryStatuses()}>Sync team statuses</button>}
+        </div>
         <details className="connection-details">
           <summary>Connection details</summary>
           <dl>
@@ -411,7 +434,7 @@ export default function App() {
         useShared={authEndpoint ? () => saveCredentials(authEndpoint, { ...endpointCredentials(authEndpoint), authType:"Workspace bearer",secret:"" }) : undefined}
         advanced={authEndpoint ? () => {
           setAuthOpen(false);
-          setSelected(authEndpoint.id);
+          selectOperation(authEndpoint.id);
           setAuthFocus((previous) => ({id:authEndpoint.id,revision:previous.revision+1}));
         } : undefined}
       />}

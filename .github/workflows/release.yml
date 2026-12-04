@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.event.release.tag_name == 'v0.1.0'
+    if: github.event.release.tag_name == 'v0.1.1'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -19,9 +19,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --dir dist --pattern relay_backend-0.1.0-py3-none-any.whl --pattern relay_backend-0.1.0.tar.gz --pattern SHA256SUMS
+          gh release download v0.1.1 --repo "$GITHUB_REPOSITORY" --dir dist --pattern relay_backend-0.1.1-py3-none-any.whl --pattern relay_backend-0.1.1.tar.gz --pattern SHA256SUMS
           cd dist
-          for asset in relay_backend-0.1.0-py3-none-any.whl relay_backend-0.1.0.tar.gz; do
+          for asset in relay_backend-0.1.1-py3-none-any.whl relay_backend-0.1.1.tar.gz; do
             grep -F "  $asset" SHA256SUMS | sha256sum --check --strict
           done
           rm SHA256SUMS

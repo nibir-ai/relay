@@ -12,7 +12,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, "", window.location.pathname); vi.clearAllMocks(); vi.restoreAllMocks(); });
 const endpoints: Endpoint[] = ["/admin", "/user"].map((path) => ({
   id:`GET ${path}`,path,method:"GET",summary:"",description:"",tags:["Test"],
   deprecated:false,parameters:[],security:[{bearer:[]}],requestBody:null,responses:{},fingerprint:path,
@@ -185,4 +185,16 @@ it("keeps API testing available for read-only team members", async () => {
   fireEvent.click(screen.getByRole("button",{name:"Execute request"}));
   await screen.findByText("200 OK");
   expect(api.update).not.toHaveBeenCalled();
+});
+
+it("opens a bookmarked operation without sending and preserves the browser history entry", async () => {
+  window.history.replaceState(null, "", "#operation=GET%20%2Fuser");
+  setup();
+  expect(await screen.findByRole("region", {name: "Endpoint inspector"})).toHaveTextContent("/user");
+  expect(api.execute).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", {name:"GET /admin"}));
+  expect(window.location.hash).toBe("#operation=GET%20%2Fadmin");
+  act(() => { window.history.back(); });
+  await waitFor(() => expect(screen.getByRole("region", {name:"Endpoint inspector"})).toHaveTextContent("/user"));
+  expect(api.execute).not.toHaveBeenCalled();
 });

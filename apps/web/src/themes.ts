@@ -11,13 +11,13 @@ export const themeNames: Record<Theme, string> = {
   onedark: "One Dark",
   gruvbox: "Gruvbox",
   nord: "Nord",
-  light: "Paper",
+  light: "Cobalt Glass",
 };
 export function savedTheme(): Theme {
   try {
     const value = localStorage.getItem("relay-color-scheme");
-    return themes.includes(value as Theme) ? (value as Theme) : "everblush";
+    return themes.includes(value as Theme) ? (value as Theme) : "light";
   } catch {
-    return "everblush";
+    return "light";
   }
 }

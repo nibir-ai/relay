@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 candidate
+
+- Browse and bookmark operations in a two-pane web workbench, inspect documented inputs and responses, and open the local FastAPI tester from an opt-in `/docs` entry point.
+- Use the Cobalt Glass theme, expand the native response viewer and switch collection environments from the Rust desktop toolbar.
 
 - Fix Node realtime sync when a team member's display name includes supplementary Unicode characters within the service's length limit.
 - Show the source file, factory function and mount call for simple FastAPI application factories during guided setup.

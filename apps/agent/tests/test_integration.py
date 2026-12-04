@@ -60,6 +60,32 @@ def test_factory_router_complex_bodies_query_arrays_and_empty_responses(tmp_path
         assert empty["status"] == 204 and empty["body"] == "" and empty["bytes"] == 0
 
 
+def test_relay_as_docs_under_a_mount(tmp_path):
+    root = FastAPI()
+    app = FastAPI(docs_url=None)
+
+    @app.get("/ping")
+    def ping():
+        return {"pong": True}
+
+    install_relay(app, as_docs=True, db_path=tmp_path / "docs.sqlite3")
+    root.mount("/service", app)
+    with TestClient(root, base_url=ORIGIN, client=("127.0.0.1", 4321)) as client:
+        assert client.head("/service/docs", follow_redirects=False).headers["location"] == "relay/"
+        page = client.get("/service/docs")
+        assert page.status_code == 200 and page.url.path == "/service/relay/"
+        assert "<title>Relay" in page.text
+        assert set(client.get("/service/openapi.json").json()["paths"]) == {"/ping"}
+
+
+def test_docs_collision_leaves_host_untouched(tmp_path):
+    app = FastAPI()
+    routes = list(app.routes)
+    with pytest.raises(ValueError, match="/docs route is in use"):
+        install_relay(app, as_docs=True, db_path=tmp_path / "unused.sqlite3")
+    assert app.routes == routes and not hasattr(app.state, "relay")
+
+
 def test_disabled_integration_leaves_application_untouched():
     app = FastAPI()
     routes = list(app.routes)

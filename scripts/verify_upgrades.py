@@ -219,8 +219,8 @@ def main(python_from, node_from, git_mode=False):
         print(f"Published Python {python_from} and npm {node_from} upgraded in place without integration edits or workspace loss.")
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--python-from",default="0.0.5",help="Published Python version to seed (default: 0.0.5).")
-    parser.add_argument("--node-from",default="0.0.5",help="Published npm version to seed (default: 0.0.5).")
+    parser.add_argument("--python-from",default="0.1.0",help="Published Python version to seed (default: 0.1.0).")
+    parser.add_argument("--node-from",default="0.1.0",help="Published npm version to seed (default: 0.1.0).")
     parser.add_argument("--git-mode",action="store_true",help="Verify automatic Git status sync and checkout preservation through both upgrades.")
     args=parser.parse_args()
     main(args.python_from,args.node_from,args.git_mode)

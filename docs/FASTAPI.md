@@ -32,6 +32,17 @@ The wheel includes UI, fonts and branding. No Node, source clone, CDN, frontend 
 
 ![Relay's UI and request runner live inside your FastAPI application alongside its API routes. They use the same backend port.](assets/fastapi-native.png)
 
+### Use Relay at /docs in 0.1.1
+
+In the development application, disable FastAPI's built-in Swagger UI and opt in to the Relay entry point:
+
+```python
+app = FastAPI(docs_url=None)
+install_relay(app, as_docs=True)
+```
+
+Opening `/docs` takes you to the bundled tester on the same backend. The link also works when the application is mounted under a prefix. The OpenAPI JSON route and existing operations stay available. Relay refuses to replace an existing GET route at `/docs`. Keep the tester on loopback.
+
 ## Complete example
 
 ```python
@@ -52,7 +63,7 @@ install_relay(app)
 python -m uvicorn main:app --reload
 ```
 
-Open `http://localhost:8000/relay/`, expand System â†’ GET `/health`, then Execute request. Expect HTTP 200 and `{"status":"ok"}`.
+Open `http://localhost:8000/relay/`, expand System â†' GET `/health`, then Execute request. Expect HTTP 200 and `{"status":"ok"}`.
 
 A larger [runnable example](../examples/fastapi/main.py) covers routers, an application factory, nested/optional bodies, query arrays, empty responses and separate `user-token` / `admin-token` demo credentials. Save that single file as `main.py` beside your installed package and run the same Uvicorn command. It does not require cloning Relay or building the UI. Its routes only echo example data; the tokens illustrate authentication and are not a production security implementation.
 

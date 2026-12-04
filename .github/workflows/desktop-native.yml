@@ -1,11 +1,11 @@
-name: Verify native Windows desktop
+name: Verify native desktop
 
 on:
   push:
     branches: [main, unstable, stable]
-    paths: ['apps/desktop-native/**', '.github/workflows/desktop-native.yml']
+    paths: ['apps/desktop-native/**', 'apps/web/public/brand/relay-exchange.png', '.github/workflows/desktop-native.yml']
   pull_request:
-    paths: ['apps/desktop-native/**', '.github/workflows/desktop-native.yml']
+    paths: ['apps/desktop-native/**', 'apps/web/public/brand/relay-exchange.png', '.github/workflows/desktop-native.yml']
 
 permissions:
   contents: read
@@ -23,3 +23,48 @@ jobs:
       - run: cargo +1.99.1-x86_64-pc-windows-msvc fmt --check
       - run: cargo +1.99.1-x86_64-pc-windows-msvc test --locked
       - run: cargo +1.99.1-x86_64-pc-windows-msvc build --locked --release
+
+  linux-desktop:
+    name: Native Linux · ${{ matrix.distribution }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distribution: Debian
+            image: debian:trixie
+          - distribution: Fedora
+            image: fedora:44
+          - distribution: Arch
+            image: archlinux:base-devel
+    container: ${{ matrix.image }}
+    env:
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - name: Install native build dependencies
+        shell: bash
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates curl git build-essential pkg-config libssl-dev libxkbcommon-dev libwayland-dev libasound2-dev libudev-dev libfontconfig-dev
+          elif command -v dnf >/dev/null; then
+            dnf install -y ca-certificates curl-minimal git gcc gcc-c++ make pkgconf-pkg-config openssl-devel libxkbcommon-devel wayland-devel alsa-lib-devel systemd-devel fontconfig-devel
+          else
+            pacman -Syu --noconfirm --needed ca-certificates curl git base-devel pkgconf openssl libxkbcommon wayland alsa-lib systemd-libs fontconfig
+          fi
+      - uses: actions/checkout@v4
+      - name: Install the pinned Rust toolchain
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o "$RUNNER_TEMP/rustup-init.sh"
+          sh "$RUNNER_TEMP/rustup-init.sh" -y --profile minimal --default-toolchain 1.99.1
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Test native controls and request execution
+        working-directory: apps/desktop-native
+        run: cargo +1.99.1 test --locked
+      - name: Build the native executable
+        working-directory: apps/desktop-native
+        run: cargo +1.99.1 build --locked

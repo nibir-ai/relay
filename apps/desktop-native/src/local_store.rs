@@ -177,6 +177,12 @@ pub struct WorkspaceStore {
 }
 
 impl WorkspaceStore {
+    #[cfg(not(windows))]
+    pub fn for_current_user() -> Result<Self, &'static str> {
+        Err("Session only. Protected storage is unavailable on this platform.")
+    }
+
+    #[cfg(windows)]
     pub fn for_current_user() -> Result<Self, &'static str> {
         let root = std::env::var_os("LOCALAPPDATA").ok_or("Local app data is unavailable.")?;
         let dir = PathBuf::from(root);

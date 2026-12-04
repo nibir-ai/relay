@@ -133,6 +133,12 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 | **0.0.5** | Published on PyPI and npm · 27 October 2026 | Authenticated realtime team statuses through an optional shared service. |
 | **0.1.0** | [Backend beta](https://github.com/nibir-ai/relay/releases/tag/v0.1.0) · 3 December 2026 | Repeatable backend testing and reviewed exports. Windows follows a separate release track. |
 
+### 0.1.1 workbench upgrade
+
+The 0.1.1 candidate puts the endpoint catalog beside a dedicated inspector. Select an operation to read its parameters and documented responses, send a request or bookmark its reference. The light Cobalt Glass theme is the default for new sessions. Existing browser theme choices are retained. FastAPI applications can [open Relay from /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).
+
+The Rust desktop preview adds an expandable response pane and places the collection environment next to the theme selector. Windows, Debian, Fedora and Arch are desktop release targets. Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open. The public backend package is 0.1.0 until the 0.1.1 release checks pass.
+
 ### 0.1.0: first beta
 
 Relay moves from the 0.0.x alpha series to 0.1.0 beta. The Windows beta workspace uses Rust and [Rune](https://github.com/anomalyco/rune) to send standalone requests without an account or a backend integration. Native FastAPI and Node integrations keep discovering endpoint definitions from backend code.

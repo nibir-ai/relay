@@ -6,7 +6,13 @@ A free, open-source desktop API tester under Apache-2.0. The core workflow must 
 
 Backend developers should open Relay, paste an address, add auth and send. The request editor sits above a wide response pane. Method colors, visible per-request auth, an always reachable Send/Cancel control, readable response text and predictable keyboard actions carry the interface. Inherit Relay's five themes and identity; avoid promotional UI, dashboard metrics and decorative panels. No fake collections, disabled placeholders or claims of feature parity.
 
-The first supported target is Windows x64. ARM64 and other operating systems require separate consumer verification. Desktop release tags will use `desktop/v0.1.0` rather than changing backend package versions. This document defines scope; no desktop release is published yet and there is no launch date.
+The first supported target is Windows x64. ARM64 and other operating systems require separate consumer verification. Desktop release tags use the `desktop/v` prefix rather than changing backend package versions. This document defines scope; no desktop release is published yet and there is no launch date.
+
+## 0.1.1 desktop candidate
+
+New sessions open in Cobalt Glass. Use the collection environment selector above the editor to check the target before sending. **Expand** gives the response the editor’s space; **Show request** or Escape brings the editor back.
+
+Debian, Fedora and Arch are additional Linux targets. The Linux build currently runs requests in memory. Protected storage and clean package installation, upgrade and removal on each distribution are required before publishing downloads.
 
 ## Architecture
 
@@ -40,7 +46,7 @@ Electron with a React/TypeScript renderer reuses Relay's response renderer, exac
 
 Electron bundles the runtime in the distributed app. Developers build it here; end users should install and launch without Node, Python or a backend server. A portable development build is not a verified installer or signed release.
 
-The renderer, IPC and Chromium checks in M1 apply to the Electron alpha preview. The 0.1.0 Windows installer uses the Rust and Rune workspace. Its release checks cover the native executable, clean installation and upgrade, Windows accessibility and display scaling, credential storage, and reviewed exports.
+The renderer, IPC and Chromium checks in M1 apply to the Electron alpha preview. The Windows installer candidate uses the Rust and Rune workspace. Its release checks cover the native executable, clean installation and upgrade, Windows accessibility and display scaling, credential storage, and reviewed exports.
 
 ## Milestones
 

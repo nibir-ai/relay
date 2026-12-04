@@ -920,7 +920,7 @@ export default function Playground({
               </>
             ) : (
               <div className="response-empty">
-                <Terminal size={23} />
+                {running ? <Terminal size={23} /> : <img src="./brand/relay-exchange.png" width="132" height="66" alt="" />}
                 <h3>{running ? "Waiting for your API…" : "No response yet"}</h3>
                 <p>
                   {running
