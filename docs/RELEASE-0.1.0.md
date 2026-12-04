@@ -13,7 +13,7 @@ The Windows release checklist applies to the Rust and Rune build in `apps/deskto
 - [x] Publish the backend release and verify fresh public PyPI and npm installations.
 - [ ] Publish Windows after its gates pass and verify the public download.
 
-The Windows preview has local collections and environments. Persistent credential profiles, reviewed desktop exports and broader Postman import remain on the [Windows roadmap](WINDOWS.md).
+The Windows preview has local collections, environments and optional Windows-protected auth profiles. Reviewed desktop exports and broader Postman import remain on the [Windows roadmap](WINDOWS.md).
 
 ## Backend release files
 

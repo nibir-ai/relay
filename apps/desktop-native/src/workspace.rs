@@ -9,6 +9,7 @@ use rune_kit::{Kit, PaletteFocus, PaletteSeed, Select, SelectAppearance};
 
 use crate::{
     AUTH, EDITORS, Pair, ResponseView, State, THEMES,
+    auth_profiles::TAB_AUTH,
     environments::{MAX_VARIABLES, NONE, Variable},
     transport::{self, METHODS},
 };
@@ -364,6 +365,68 @@ fn pair_table(state: &State, headers: bool, p: &Palette) -> El {
 
 fn auth(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
     let d = state.draft();
+    let options = std::iter::once(TAB_AUTH)
+        .chain(state.profiles.iter().map(|profile| profile.name.as_str()))
+        .collect::<Vec<_>>();
+    let selector = select(
+        "auth-profile",
+        "Request auth profile",
+        &options,
+        d.profile.as_deref().unwrap_or(TAB_AUTH),
+        162.0,
+        state,
+    )
+    .on_choose(|s: &mut State, name, _| s.choose_profile(name))
+    .build(kit, layers)
+    .press_on_return();
+    let panel = col().w_full().padding(9.0).gap(6.0);
+    let top = row().items_center().gap(7.0).child(selector);
+    let status = if state.profile_status.is_empty() {
+        state.profile_storage_error.unwrap_or("")
+    } else {
+        &state.profile_status
+    };
+    let panel = if let Some(profile) = state.profile() {
+        let source = if profile.remembered {
+            "Remembered"
+        } else {
+            "Session only"
+        };
+        let remember = if profile.remembered {
+            "Forget from device"
+        } else {
+            "Remember profile"
+        };
+        panel
+            .child(top.child(caption(format!("{} · {source}", profile.auth.label()), p)))
+            .child(caption(profile.origin.as_str(), p).truncate())
+            .child(
+                row()
+                    .items_center()
+                    .gap(7.0)
+                    .child(
+                        button("remember-profile", remember, None, false, p)
+                            .on_press(State::remember_profile),
+                    )
+                    .child(
+                        button("remove-profile", "Remove profile", None, false, p)
+                            .on_press_tx(State::remove_profile),
+                    ),
+            )
+    } else {
+        panel
+            .child(top.child(caption("This tab’s credentials stay in this session.", p)))
+            .child(inline_auth(state, p, kit, layers))
+    };
+    if status.is_empty() {
+        panel
+    } else {
+        panel.child(text(status).font(SMALL).color(p.danger).wrap())
+    }
+}
+
+fn inline_auth(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
+    let d = state.draft();
     let select = select("auth", "Authentication", AUTH, &d.auth, 105.0, state)
         .on_choose(|s: &mut State, value, _| {
             s.menu = None;
@@ -400,16 +463,28 @@ fn auth(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
             .secure()
             .on_edit(|s: &mut State| &mut s.draft_mut().secret),
         );
+        return col().w_full().gap(6.0).child(controls).child(
+            row()
+                .w_full()
+                .items_center()
+                .gap(7.0)
+                .child(
+                    field(
+                        "profile-name",
+                        &state.profile_name,
+                        "New auth profile name",
+                        "Profile name",
+                        p,
+                    )
+                    .on_edit(|s: &mut State| &mut s.profile_name),
+                )
+                .child(
+                    button("add-auth-profile", "Create profile", None, false, p)
+                        .on_press_tx(State::add_profile),
+                ),
+        );
     }
-    col()
-        .w_full()
-        .padding(10.0)
-        .gap(8.0)
-        .child(controls)
-        .child(caption(
-            "Credentials are scoped to this tab for the session.",
-            p,
-        ))
+    controls
 }
 
 fn environment_select(state: &State, kit: &Kit, layers: &mut Vec<El>) -> El {
@@ -688,26 +763,23 @@ fn environments_view(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>
 }
 
 fn request_preview(state: &State, p: &Palette) -> El {
-    let result = state
-        .draft()
-        .prepare(&state.environments)
-        .and_then(|(request, private_url)| {
-            let url = transport::request_url(&request.url, &request.query)?;
-            let target = if private_url {
-                "URL hidden because it contains a private variable".into()
-            } else {
-                url.to_string()
-            };
-            Ok((
-                format!("{}  {target}", request.method),
-                format!(
-                    "{} header(s) · {} body bytes · Auth: {}",
-                    request.headers.len(),
-                    request.body.len(),
-                    state.draft().auth
-                ),
-            ))
-        });
+    let result = state.prepare().and_then(|(request, private_url)| {
+        let url = transport::request_url(&request.url, &request.query)?;
+        let target = if private_url {
+            "URL hidden because it contains a private variable".into()
+        } else {
+            url.to_string()
+        };
+        Ok((
+            format!("{}  {target}", request.method),
+            format!(
+                "{} header(s) · {} body bytes · Auth: {}",
+                request.headers.len(),
+                request.body.len(),
+                request.auth.label()
+            ),
+        ))
+    });
     let panel = col().w_full().padding(9.0).gap(5.0).key("request-preview");
     match result {
         Ok((target, summary)) => panel
@@ -795,8 +867,8 @@ fn composer(state: &State, p: &Palette, kit: &Kit, layers: &mut Vec<El>) -> El {
                         .px(5.0)
                         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
                         .children(EDITORS.iter().map(|&name| {
-                            let label = if name == "Auth" && d.auth != "None" {
-                                format!("Auth · {}", d.auth)
+                            let label = if name == "Auth" && state.auth_label() != "None" {
+                                format!("Auth · {}", state.auth_label())
                             } else {
                                 name.to_owned()
                             };

@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod auth_profiles;
 mod environments;
 mod local_store;
 mod postman;
@@ -8,6 +9,7 @@ mod response_body;
 mod transport;
 mod workspace;
 
+use auth_profiles::{MAX_PROFILES, Profile, TAB_AUTH};
 use environments::{Environment, Resolver, Selection, Variable};
 use local_store::{MAX_DRAFTS, SavedWorkspace, WorkspaceStore};
 use rune::{AppSpec, Key, KeyEvent, Latest, TextEdit, Tx};
@@ -73,6 +75,7 @@ struct Draft {
     query: Vec<Pair>,
     headers: Vec<Pair>,
     body: TextEdit,
+    profile: Option<String>,
     auth: String,
     identity: TextEdit,
     secret: TextEdit,
@@ -93,6 +96,7 @@ impl Draft {
             query: vec![Pair::new("", "")],
             headers: vec![Pair::new("Accept", "application/json")],
             body: TextEdit::new(""),
+            profile: None,
             auth: "None".into(),
             identity: TextEdit::new(""),
             secret: TextEdit::new("").secure(),
@@ -112,10 +116,10 @@ impl Draft {
 
     #[cfg(test)]
     fn request(&self) -> Result<Request, String> {
-        Ok(self.prepare(&[])?.0)
+        Ok(self.prepare(&[], None)?.0)
     }
 
-    fn prepare(&self, environments: &[Environment]) -> Result<(Request, bool), String> {
+    fn resolver<'a>(&self, environments: &'a [Environment]) -> Result<Resolver<'a>, String> {
         let environment = match &self.environment {
             Some(selection) if selection.collection != self.collection.text.trim() => {
                 return Err("Choose an environment for this collection in Organize.".into());
@@ -128,8 +132,45 @@ impl Draft {
             ),
             None => None,
         };
-        let mut resolver = Resolver::new(environment);
+        Ok(Resolver::new(environment))
+    }
+
+    fn inline_auth(&self) -> Result<Auth, String> {
+        let identity = self.identity.text.trim();
+        let secret = self.secret.text.as_str();
+        match self.auth.as_str() {
+            "None" => Ok(Auth::None),
+            "Bearer" if !secret.trim().is_empty() => Ok(Auth::Bearer(secret.into())),
+            "Basic" if !identity.is_empty() => Ok(Auth::Basic(identity.into(), secret.into())),
+            "API key" if !identity.is_empty() && !secret.is_empty() => {
+                Ok(Auth::ApiKey(identity.into(), secret.into()))
+            }
+            _ => Err("Fill in the authentication fields before sending.".into()),
+        }
+    }
+
+    fn clear_inline_auth(&mut self) {
+        self.auth = "None".into();
+        self.identity = TextEdit::new("");
+        self.secret = TextEdit::new("").secure();
+    }
+
+    fn prepare(
+        &self,
+        environments: &[Environment],
+        profile: Option<&Profile>,
+    ) -> Result<(Request, bool), String> {
+        let mut resolver = self.resolver(environments)?;
         let url = resolver.expand(&self.url.text, 8192)?;
+        let auth = if self.profile.is_some() {
+            let profile = profile.ok_or("Choose an available auth profile.")?;
+            if transport::request_origin(&url)? != profile.origin {
+                return Err("This auth profile belongs to a different request origin.".into());
+            }
+            profile.auth.clone()
+        } else {
+            self.inline_auth()?
+        };
         let query = resolve_pairs(&mut resolver, &self.query, 8192)?;
         let private_url = resolver.used_private;
         let headers = resolve_pairs(&mut resolver, &self.headers, 32768)?;
@@ -137,17 +178,6 @@ impl Draft {
             String::new()
         } else {
             resolver.expand(&self.body.text, transport::BODY_LIMIT)?
-        };
-        let identity = self.identity.text.trim();
-        let secret = self.secret.text.as_str();
-        let auth = match self.auth.as_str() {
-            "None" => Auth::None,
-            "Bearer" if !secret.trim().is_empty() => Auth::Bearer(secret.into()),
-            "Basic" if !identity.is_empty() => Auth::Basic(identity.into(), secret.into()),
-            "API key" if !identity.is_empty() && !secret.is_empty() => {
-                Auth::ApiKey(identity.into(), secret.into())
-            }
-            _ => return Err("Fill in the authentication fields before sending.".into()),
         };
         Ok((
             Request {
@@ -204,6 +234,10 @@ struct State {
     environment_name: TextEdit,
     environment_status: String,
     confirm_environment_removal: bool,
+    profiles: Vec<Profile>,
+    profile_name: TextEdit,
+    profile_status: String,
+    profile_storage_error: Option<&'static str>,
 }
 
 impl Default for State {
@@ -231,6 +265,10 @@ impl Default for State {
             environment_name: TextEdit::new(""),
             environment_status: String::new(),
             confirm_environment_removal: false,
+            profiles: Vec::new(),
+            profile_name: TextEdit::new(""),
+            profile_status: String::new(),
+            profile_storage_error: None,
         }
     }
 }
@@ -246,6 +284,10 @@ impl State {
                     state.next_id = state.drafts.len() as u64 + 1;
                 }
                 state.saved = saved;
+                match store.load_profiles() {
+                    Ok(profiles) => state.profiles = profiles,
+                    Err(error) => state.profile_storage_error = Some(error),
+                }
                 state.store = Some(store);
             }
             Err(error) => state.storage_error = error.into(),
@@ -284,6 +326,140 @@ impl State {
     }
     fn draft_mut(&mut self) -> &mut Draft {
         &mut self.drafts[self.selected]
+    }
+
+    fn profile_index(&self) -> Option<usize> {
+        let name = self.draft().profile.as_deref()?;
+        self.profiles
+            .iter()
+            .position(|profile| profile.name == name)
+    }
+
+    fn profile(&self) -> Option<&Profile> {
+        self.profile_index().map(|index| &self.profiles[index])
+    }
+
+    fn auth_label(&self) -> &str {
+        self.profile()
+            .map_or(self.draft().auth.as_str(), |profile| profile.auth.label())
+    }
+
+    fn prepare(&self) -> Result<(Request, bool), String> {
+        self.draft().prepare(&self.environments, self.profile())
+    }
+
+    fn choose_profile(&mut self, name: &str) {
+        self.menu = None;
+        self.profile_status.clear();
+        let draft = self.draft_mut();
+        let next = (name != TAB_AUTH).then(|| name.to_string());
+        if draft.profile != next {
+            draft.clear_inline_auth();
+            draft.profile = next;
+        }
+    }
+
+    fn add_profile(&mut self, tx: &mut Tx) {
+        let name = self.profile_name.text.trim().to_string();
+        let result = (|| -> Result<Profile, String> {
+            if !auth_profiles::valid_name(&name) {
+                return Err("Choose a profile name of up to 64 bytes.".into());
+            }
+            if self
+                .profiles
+                .iter()
+                .any(|profile| profile.name.eq_ignore_ascii_case(&name))
+            {
+                return Err("An auth profile already uses that name.".into());
+            }
+            if self.profiles.len() >= MAX_PROFILES {
+                return Err("This workspace can hold up to 16 auth profiles.".into());
+            }
+            let draft = self.draft();
+            let mut resolver = draft.resolver(&self.environments)?;
+            let url = resolver.expand(&draft.url.text, 8192)?;
+            if resolver.used_private {
+                return Err(
+                    "Use a URL without private variables to create an auth profile.".into(),
+                );
+            }
+            let origin = transport::request_origin(&url)?;
+            let auth = draft.inline_auth()?;
+            transport::validate_profile_auth(&auth)?;
+            Ok(Profile {
+                name: name.clone(),
+                origin,
+                auth,
+                remembered: false,
+            })
+        })();
+        match result {
+            Ok(profile) => {
+                self.profiles.push(profile);
+                self.choose_profile(&name);
+                self.profile_name = TextEdit::new("");
+                tx.focus_when_shown("auth-profile-trigger", true);
+            }
+            Err(error) => self.profile_status = error,
+        }
+    }
+
+    fn profile_store(&self) -> Result<&WorkspaceStore, &'static str> {
+        if let Some(error) = self.profile_storage_error {
+            return Err(error);
+        }
+        self.store
+            .as_ref()
+            .ok_or("Secure storage is unavailable. Use auth profiles for this session.")
+    }
+
+    fn remember_profile(&mut self) {
+        let Some(index) = self.profile_index() else {
+            return;
+        };
+        let remember = !self.profiles[index].remembered;
+        let result = self.profile_store().and_then(|store| {
+            store.save_profiles(self.profiles.iter().enumerate().filter_map(|(i, profile)| {
+                (if i == index {
+                    remember
+                } else {
+                    profile.remembered
+                })
+                .then_some(profile)
+            }))
+        });
+        match result {
+            Ok(()) => {
+                self.profiles[index].remembered = remember;
+                self.profile_status.clear();
+            }
+            Err(error) => self.profile_status = error.into(),
+        }
+    }
+
+    fn remove_profile(&mut self, tx: &mut Tx) {
+        let Some(index) = self.profile_index() else {
+            return;
+        };
+        if self.profiles[index].remembered {
+            let result = self.profile_store().and_then(|store| {
+                store.save_profiles(self.profiles.iter().enumerate().filter_map(|(i, profile)| {
+                    (i != index && profile.remembered).then_some(profile)
+                }))
+            });
+            if let Err(error) = result {
+                self.profile_status = error.into();
+                return;
+            }
+        }
+        let removed = self.profiles.remove(index);
+        for draft in &mut self.drafts {
+            if draft.profile.as_ref() == Some(&removed.name) {
+                draft.profile = None;
+            }
+        }
+        self.profile_status = "Auth profile removed.".into();
+        tx.focus_when_shown("auth-profile-trigger", true);
     }
 
     fn choose_environment(&mut self, name: &str) {
@@ -396,6 +572,8 @@ impl State {
         self.editor = EDITORS[0];
         self.response_view = ResponseView::Body;
         self.notice.clear();
+        self.profile_name = TextEdit::new("");
+        self.profile_status.clear();
     }
 
     fn close_draft(&mut self, tx: &mut Tx) {
@@ -418,7 +596,7 @@ impl State {
         }
         self.notice.clear();
         self.response_view = ResponseView::Body;
-        let prepared = self.draft().prepare(&self.environments);
+        let prepared = self.prepare();
         let draft = self.draft_mut();
         draft.response = None;
         draft.outcome.clear();
@@ -879,7 +1057,7 @@ mod tests {
                 },
             ],
         }];
-        let (request, private_url) = state.draft().prepare(&state.environments).unwrap();
+        let (request, private_url) = state.prepare().unwrap();
         assert!(!private_url);
         assert_eq!(
             transport::request_url(&request.url, &request.query)
@@ -890,7 +1068,7 @@ mod tests {
         assert_eq!(request.headers[1].1, "New York");
         assert_eq!(request.body, r#"{"shop":"New York"}"#);
         state.environments[0].variables[1].private = true;
-        assert!(state.draft().prepare(&state.environments).unwrap().1);
+        assert!(state.prepare().unwrap().1);
         state.draft_mut().collection = TextEdit::new("Other");
         let mut other = state.environments[0].selection.clone();
         other.collection = "Other".into();
