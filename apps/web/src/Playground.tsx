@@ -417,7 +417,7 @@ export default function Playground({
           </p>
         </div>
       )}
-      <div className="url-bar">
+      <div className="url-bar" data-running={running}>
         <Method method={endpoint.method} />
         <code>
           <span>{health.base_url}</span>
@@ -829,7 +829,7 @@ export default function Playground({
             </div>
             <div className="response-heading">
               {response ? (
-                <div className="response-meta">
+                <div className="response-meta" key={responseAt}>
 
                   <strong
                     className={

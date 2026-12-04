@@ -227,6 +227,7 @@ struct State {
     history: Vec<RecentResult>,
     notice: String,
     import_open: bool,
+    collections_open: bool,
     import_text: TextEdit,
     import_status: String,
     store: Option<WorkspaceStore>,
@@ -259,6 +260,7 @@ impl Default for State {
             history: Vec::new(),
             notice: String::new(),
             import_open: false,
+            collections_open: false,
             import_text: TextEdit::new("").secure(),
             import_status: String::new(),
             store: None,
@@ -567,6 +569,7 @@ impl State {
     }
 
     fn select(&mut self, index: usize) {
+        self.collections_open = false;
         if self.import_open {
             self.cancel_import();
         }
@@ -596,7 +599,11 @@ impl State {
     }
 
     fn send(&mut self) {
-        if self.active.is_some() || self.import_open || self.environment_open {
+        if self.active.is_some()
+            || self.import_open
+            || self.environment_open
+            || self.collections_open
+        {
             return;
         }
         self.notice.clear();
@@ -678,6 +685,7 @@ impl State {
     }
 
     fn open_import(&mut self, tx: &mut Tx) {
+        self.collections_open = false;
         self.environment_open = false;
         self.import_open = true;
         self.import_status.clear();
@@ -743,6 +751,11 @@ fn shortcut(state: &mut State, event: &KeyEvent, tx: &mut Tx) -> bool {
         }
         return false;
     }
+    if state.collections_open && event.key == Key::Escape {
+        state.collections_open = false;
+        tx.focus_when_shown("collections", true);
+        return true;
+    }
     if state.response_focused && event.key == Key::Escape {
         state.response_focused = false;
         tx.focus_when_shown("focus-response", true);
@@ -802,6 +815,28 @@ mod tests {
     fn assert_focus(runtime: &Runtime<State>, key: &str) {
         let focused = runtime.elements().into_iter().find(|node| node.focused);
         assert_eq!(focused.and_then(|node| node.key).as_deref(), Some(key));
+    }
+
+    #[test]
+    fn collection_cards_reopen_drafts_without_execution() {
+        let mut state = State::default();
+        state.drafts.push(Draft::new(2));
+        let mut runtime =
+            Runtime::new(state, workspace::view, (640.0, 490.0), Env::new(false, 1.0));
+        runtime.frame(0.0);
+        click(&mut runtime, "collections");
+        assert!(runtime.find("url").is_none());
+        runtime.state.send();
+        assert!(runtime.state.draft().outcome.is_empty());
+        runtime.frame(0.25);
+        click(&mut runtime, "card-2");
+        assert_eq!(runtime.state.selected, 1);
+        assert!(runtime.state.active.is_none());
+        assert_focus(&runtime, "request-name");
+        click(&mut runtime, "collections");
+        press(&mut runtime, Key::Escape);
+        assert!(!runtime.state.collections_open);
+        assert_focus(&runtime, "collections");
     }
 
     #[test]
@@ -888,6 +923,8 @@ mod tests {
         assert!(runtime.state.import_text.text.is_empty());
         assert_focus(&runtime, "import");
         press(&mut runtime, Key::Tab);
+        assert_focus(&runtime, "collections");
+        press(&mut runtime, Key::Tab);
         assert_focus(&runtime, "request-1");
         click(&mut runtime, "new");
         assert_focus(&runtime, "url");
@@ -923,7 +960,7 @@ mod tests {
         press(&mut runtime, Key::Escape);
         assert_eq!(runtime.state.menu, None);
         assert_focus(&runtime, "theme-trigger");
-        for _ in 0..5 {
+        for _ in 0..6 {
             press(&mut runtime, Key::Tab);
         }
         assert_focus(&runtime, "method-trigger");

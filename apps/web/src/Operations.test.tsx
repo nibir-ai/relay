@@ -139,3 +139,13 @@ it("opens a group from the overview after its navigation section was collapsed",
   fireEvent.click(screen.getByRole("button", { name: "Browse Items endpoints" }));
   expect(screen.getByText("Test GET request")).toBeVisible();
 });
+
+it("switches between board and list and opens the filtered card", () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: "List" }));
+  expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByLabelText("Filter PATCH endpoints"));
+  expect(screen.queryByLabelText("Inspect GET /items")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Inspect PATCH /items"));
+  expect(screen.getByText("Test PATCH request")).toBeVisible();
+});
