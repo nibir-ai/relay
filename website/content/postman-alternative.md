@@ -55,7 +55,7 @@ The [Windows development build](../guides/windows/) opens supported Postman Coll
 
 The UI and assets ship with the package. Authentication tokens and drafts remain in browser session memory and clear on reload. Exports can contain request bodies, parameters and captured responses, so review them before sharing. Native execution calls real application handlers and can change development data.
 
-Endpoint statuses record manual progress. The published backend version is 0.0.5. See the [0.1.0 beta plan](../guides/release-0.1.0/) for planned backend features and the separate Windows release checks.
+Endpoint statuses record manual progress. The published backend version is **0.1.0 beta**, available on [PyPI](https://pypi.org/project/relay-backend/0.1.0/) and [npm](https://www.npmjs.com/package/relay-backend/v/0.1.0). It adds recent request history, checks against captured responses, and reviewed exports with redaction. See the [backend release notes](../guides/release-0.1.0/) for scope. The standalone Windows client remains in development on its own release track.
 
 ## Next steps
 

@@ -53,6 +53,8 @@ Relay is licensed under Apache-2.0. The Python and npm packages are named **rela
 
 The published backend workspace serves loopback clients and runs real middleware, dependencies and handlers. Requests can modify development data. The workspace uses generated OpenAPI endpoints. Multipart uploads, OAuth browser flows and public API hosting are outside its scope. A Done status records manual progress.
 
-The backend packages are at 0.0.5. The [0.1.0 beta plan](guides/release-0.1.0/) carries forward the work originally planned for 0.0.6. A separate [Windows x64 beta](guides/windows/) is in development. Its Rust and Rune workspace sends standalone HTTP and HTTPS requests, supports per-tab auth, and opens supported Postman Collection v2 methods and literal URLs as editable session drafts. Check [release history](https://github.com/nibir-ai/relay/releases) for published builds.
+The published backend packages are at **0.1.0 beta**, available on [PyPI](https://pypi.org/project/relay-backend/0.1.0/) and [npm](https://www.npmjs.com/package/relay-backend/v/0.1.0). This release adds recent request history, checks against captured responses, and reviewed exports with redaction. See the [backend release notes](guides/release-0.1.0/) for verification and scope.
+
+A separate [Windows x64 beta](guides/windows/) remains in development. Its Rust and Rune workspace sends standalone HTTP and HTTPS requests, supports per-tab auth, and opens supported Postman Collection v2 methods and literal URLs as editable session drafts. Check [release history](https://github.com/nibir-ai/relay/releases) for published builds.
 
 [Source on GitHub](https://github.com/nibir-ai/relay) · [Python package](https://pypi.org/project/relay-backend/) · [npm package](https://www.npmjs.com/package/relay-backend)
