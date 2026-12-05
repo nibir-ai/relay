@@ -1,5 +1,9 @@
 # Release verification
 
+## Windows preview packager · 5 December 2026
+
+The Electron preview packager resolved minimatch 11.0.10 after a frozen install. The full pnpm audit reported zero known advisories. All 13 desktop tests and four packaged boundary tests passed. The unpacked Windows executable sent a GET to a loopback server and displayed its JSON response.
+
 ## 0.1.2 public web/backend beta · 5 December 2026
 
 Fresh public PyPI and npm installations served the local Rust WebAssembly catalog from FastAPI, Express, Fastify and Node HTTP. Chromium exercised separate user and admin credentials, execution, exact response text, request history, keyboard navigation and both reviewed export formats. The downloaded .relay report opened offline. All six themes were checked at 320px and 390px. The seven HTTP method filters met a 4.5:1 text contrast ratio in selected and unselected states across all six themes. Keyboard focus drew a single indicator around the search field.
