@@ -1,5 +1,11 @@
 # Release verification
 
+## 0.1.2 public web/backend beta · 5 December 2026
+
+Fresh public PyPI and npm installations served the local Rust WebAssembly catalog from FastAPI, Express, Fastify and Node HTTP. Chromium exercised separate user and admin credentials, execution, exact response text, request history, keyboard navigation and both reviewed export formats. The downloaded .relay report opened offline. All six themes were checked at 320px and 390px. The seven HTTP method filters met a 4.5:1 text contrast ratio in selected and unselected states across all six themes. Keyboard focus drew a single indicator around the search field.
+
+The release wheel, source distribution and npm tarball contained identical WebAssembly bytes and the Rust dependency notices. The public package digests matched the accepted CI archives. The compatibility matrix covered Python 3.11–3.13 and Node 22.13, 24 and 26, including upgrades from 0.1.1. Desktop installers remain on their separate release track.
+
 ## 0.1.1 workbench candidate
 
 Fresh local wheel and npm tarball installations served the redesigned workbench from FastAPI, Express, Fastify and Node HTTP. Browser checks covered keyboard navigation, user and admin credentials, real responses, both reviewed export formats, five themes and 320- and 390-pixel layouts. The ordinary unpacked Windows executable accepted a URL through Windows UI Automation, preserved it while switching focus between editor and response, and returned HTTP 200. The loopback server observed exactly one request. Installer lifecycle and Linux desktop distribution checks remain open.

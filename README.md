@@ -72,7 +72,7 @@ Use your development setting to control installation:
 install_relay(app, enabled=settings.DEBUG)
 ```
 
-Install before wrapping FastAPI with Socket.IO. Application factories, custom OpenAPI generators, lifespan and proxy prefixes are covered in the [FastAPI integration guide](docs/FASTAPI.md). Alternatively, install the wheel attached to the [v0.1.0 release](https://github.com/nibir-ai/relay/releases/tag/v0.1.0).
+Install before wrapping FastAPI with Socket.IO. Application factories, custom OpenAPI generators, lifespan and proxy prefixes are covered in the [FastAPI integration guide](docs/FASTAPI.md). Alternatively, install the wheel attached to the [v0.1.2 release](https://github.com/nibir-ai/relay/releases/tag/v0.1.2).
 
 The distribution name is **relay-backend**. The import is **relay_backend** and the CLI is **relay**. Existing `from relay_agent import install_relay` integrations remain compatible. The `relay-agent` project on PyPI is unrelated.
 
@@ -132,22 +132,18 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 | **0.0.4** | Published on PyPI and GitHub · 12 October 2026 | Guided setup, diagnostics, local handoff notes, contract-change explanations and reliable refresh. |
 | **0.0.5** | Published on PyPI and npm · 27 October 2026 | Authenticated realtime team statuses through an optional shared service. |
 | **0.1.0** | [Backend beta](https://github.com/nibir-ai/relay/releases/tag/v0.1.0) · 3 December 2026 | Repeatable backend testing and reviewed exports. Windows follows a separate release track. |
+| **0.1.1** | [Backend beta](https://github.com/nibir-ai/relay/releases/tag/v0.1.1) | Dedicated endpoint inspector, response focus and optional FastAPI documentation mount. |
+| **0.1.2** | [Backend beta](https://github.com/nibir-ai/relay/releases/tag/v0.1.2) · 5 December 2026 | Rust endpoint catalog, board and list views, and Midnight Glass. |
 
-### 0.1.2 web/backend candidate
+### 0.1.2 web workbench
 
-The endpoint board and navigation run in Rust compiled to WebAssembly and ship inside the Python and Node packages. New sessions open in Midnight Glass. Method filters use the same colors as their endpoint cards, and keyboard focus follows the field edge in all six themes.
+Open the endpoint catalog to browse operations by API tag, filter by method or switch to a compact list. Select an operation to read its contract, send a request or bookmark the inspector. Midnight Glass is the default for new sessions. Saved theme choices carry forward. FastAPI applications can [serve Relay at /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).
 
-### 0.1.1 workbench upgrade
-
-The 0.1.1 web release puts the endpoint catalog beside a dedicated inspector. Select an operation to read its parameters and documented responses, send a request or bookmark its reference. The light Cobalt Glass theme is the default for new sessions. Existing browser theme choices are retained. FastAPI applications can [open Relay from /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).
-
-On the development branch, the web overview offers board and list views of the discovered endpoints. Open a card to inspect its contract and prepare a request. In the native desktop preview, **Collections** opens a board of local drafts grouped by collection. Selecting a draft returns to its editor. New sessions on this branch use Midnight Glass. Both workspaces use the [plug-and-cable identity](docs/BRAND.md). The browser catalog and navigation run in Rust compiled to WebAssembly. The request editor, authentication and report review still use React. Packaged installations include the compiled frontend.
+The browser catalog and navigation run in Rust compiled to WebAssembly. The request editor, authentication dialogs and export review use React. The Python and npm distributions include the complete frontend. See the [verification notes](docs/VERIFICATION.md) for the tested mounts and exports.
 
 To build the web UI from source, install the Rust WebAssembly target with `rustup target add wasm32-unknown-unknown` and the matching bindings tool with `cargo install wasm-bindgen-cli --version 0.2.130 --locked`. Then run `pnpm install --frozen-lockfile` and `pnpm --dir apps/web build`.
 
-The Relay mark depicts two plugs connected by a cable in the shape of an R. The web and desktop workspaces share this identity.
-
-The Rust desktop preview adds an expandable response pane and places the collection environment next to the theme selector. Windows, Debian, Fedora and Arch are desktop release targets. Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open. PyPI and npm distribute the 0.1.1 web/backend beta.
+The native desktop preview shares the [plug-and-cable identity](docs/BRAND.md) and provides an expandable response pane and a local collection board. Windows, Debian, Fedora and Arch follow the [desktop release track](docs/WINDOWS.md). Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open.
 
 ### 0.1.0: first beta
 
