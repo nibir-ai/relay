@@ -27,6 +27,13 @@ async function main() {
   const installed=JSON.parse(fs.readFileSync(path.join(directory,'node_modules/relay-backend/package.json'),'utf8'));
   assert.equal(installed.version,version); assert.deepEqual(Object.keys(installed.dependencies||{}),['socket.io-client']);
   const packageDirectory=path.join(directory,'node_modules/relay-backend');
+  if (!publicIndex) {
+    const assets = path.join(packageDirectory, 'static', 'assets');
+    const modules = fs.readdirSync(assets).filter(name => name.endsWith('.wasm'));
+    assert.equal(modules.length, 1);
+    assert.equal(fs.readFileSync(path.join(assets, modules[0])).subarray(0, 4).toString(), '\0asm');
+    assert.match(fs.readFileSync(path.join(packageDirectory, 'static/rust-notices.txt'), 'utf8'), /\byew [0-9]/);
+  }
   // The historical public 0.0.5 artifact predates the bundled transport.
   if (!publicIndex || installed.version !== '0.0.5' || installed.bundleDependencies) {
     assert.deepEqual(installed.bundleDependencies, packagedManifest.bundleDependencies);

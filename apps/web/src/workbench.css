@@ -79,11 +79,13 @@
 .board-heading h2, .inspector-heading h2 { font-size: clamp(1.4rem,2vw,1.85rem); margin: 0; font-weight: 630; letter-spacing: -.045em; line-height: 1.2; }
 .board-heading p, .inspector-heading p { margin: 5px 0 0; color: var(--muted); font-size: .88rem; }
 .layout-control { border: 1px solid var(--border); background: var(--editor); padding: 3px; border-radius: var(--corner-control); }
-.layout-control button { display: flex; align-items: center; gap: 6px; border-radius: var(--corner-control); padding: 6px 10px; font-size: .8rem; color: var(--muted); }
+.layout-control button { display: flex; align-items: center; gap: 6px; border-radius: calc(var(--corner-control) - 4px); padding: 6px 10px; font-size: .8rem; color: var(--muted); }
 .layout-control button[aria-pressed="true"] { color: var(--text); background: var(--surface); box-shadow: 0 1px 4px #26223720; }
 .overview-methods { flex-wrap: wrap; gap: 6px; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
 .overview-methods button { gap: 7px; border-radius: var(--corner-pill); padding: 6px 12px; font-size: .77rem; background: var(--editor); color: var(--muted); }
 .overview-methods button[aria-pressed="true"] { color: var(--surface); background: var(--text); }
+.overview-methods button[class^="method-"] { color: var(--method); background: color-mix(in srgb, var(--method) 8%, var(--surface)); }
+.overview-methods button[class^="method-"][aria-pressed="true"] { color: var(--surface); background: var(--method); }
 .overview-methods button span { font-variant-numeric: tabular-nums; opacity: .82; }
 .group-directory { display: grid; gap: 12px; align-items: start; margin-top: 16px; }
 .layout-board { grid-template-columns: repeat(auto-fit,minmax(min(100%,218px),1fr)); }
@@ -120,6 +122,21 @@
 .inspection-pane .operation-content { padding: 0; border: 0; }
 .inspection-pane .tester-grid { grid-template-columns: minmax(0,1fr); }
 .inspection-pane .url-bar { position: relative; top: auto; background: color-mix(in srgb,var(--method) 12%,var(--surface)); padding: 7px; border: 1px solid var(--border); border-radius: var(--corner-panel); }
+.app-shell :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { border-radius: var(--corner-control); }
+.app-shell :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible,
+.app-shell :is(.search, .token-input):focus-within {
+  --field-focus: color-mix(in srgb, var(--accent) 75%, var(--text));
+  outline: none;
+  border-color: var(--field-focus);
+  box-shadow: inset 0 0 0 1px var(--field-focus);
+}
+.app-shell :is(.search, .token-input) input:focus-visible { box-shadow: none; }
+@media (forced-colors: active) {
+  .app-shell :is(input, textarea, select):focus-visible, .app-shell :is(.search, .token-input):focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
 .request-panel, .response-panel { border-radius: var(--corner-panel); }
 .terminal-titlebar { background: color-mix(in srgb,var(--green) 11%,var(--surface)); }
 .terminal-title { text-align: left; }

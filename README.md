@@ -133,6 +133,10 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 | **0.0.5** | Published on PyPI and npm · 27 October 2026 | Authenticated realtime team statuses through an optional shared service. |
 | **0.1.0** | [Backend beta](https://github.com/nibir-ai/relay/releases/tag/v0.1.0) · 3 December 2026 | Repeatable backend testing and reviewed exports. Windows follows a separate release track. |
 
+### 0.1.2 web/backend candidate
+
+The endpoint board and navigation run in Rust compiled to WebAssembly and ship inside the Python and Node packages. New sessions open in Midnight Glass. Method filters use the same colors as their endpoint cards, and keyboard focus follows the field edge in all six themes.
+
 ### 0.1.1 workbench upgrade
 
 The 0.1.1 web release puts the endpoint catalog beside a dedicated inspector. Select an operation to read its parameters and documented responses, send a request or bookmark its reference. The light Cobalt Glass theme is the default for new sessions. Existing browser theme choices are retained. FastAPI applications can [open Relay from /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).

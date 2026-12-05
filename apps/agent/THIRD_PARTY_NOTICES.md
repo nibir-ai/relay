@@ -1,6 +1,6 @@
 # Third-party notices
 
-Relay is Apache-2.0. Bundled browser assets retain their original licenses.
+Relay is Apache-2.0. Bundled browser assets retain their original licenses. The compiled Rust workspace ships its notices in `static/rust-notices.txt`.
 
 
 ## react

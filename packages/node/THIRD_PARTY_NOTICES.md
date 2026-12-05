@@ -1,6 +1,6 @@
 # Third-party notices
 
-Relay is Apache-2.0. Bundled browser assets retain their original licenses.
+Relay is Apache-2.0. Bundled browser assets retain their original licenses. The compiled Rust workspace ships its notices in `static/rust-notices.txt`.
 
 The npm distribution bundles the Socket.IO and Engine.IO clients, their parsers,
 the Socket.IO component emitter, debug, ms, ws and xmlhttprequest-ssl. Each keeps
