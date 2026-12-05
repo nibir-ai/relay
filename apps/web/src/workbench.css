@@ -86,7 +86,7 @@
 .overview-methods button[aria-pressed="true"] { color: var(--surface); background: var(--text); }
 .overview-methods button[class^="method-"] { color: var(--method); background: color-mix(in srgb, var(--method) 8%, var(--surface)); }
 .overview-methods button[class^="method-"][aria-pressed="true"] { color: var(--surface); background: var(--method); }
-.overview-methods button span { font-variant-numeric: tabular-nums; opacity: .82; }
+.overview-methods button span { font-variant-numeric: tabular-nums; }
 .group-directory { display: grid; gap: 12px; align-items: start; margin-top: 16px; }
 .layout-board { grid-template-columns: repeat(auto-fit,minmax(min(100%,218px),1fr)); }
 .route-group { min-width: 0; border: 1px solid var(--border); border-radius: var(--corner-panel); background: var(--editor); padding: 8px; }
