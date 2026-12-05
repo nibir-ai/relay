@@ -20,5 +20,5 @@ run("cargo", ["build", "--locked", "--manifest-path", "rust/Cargo.toml", "--rele
     "--remap-path-prefix=" + (process.env.CARGO_HOME || join(process.env.USERPROFILE || process.env.HOME, ".cargo")) + "=/cargo"
   ].filter(Boolean).join("\x1f")
 });
-run("wasm-bindgen", ["--target", "web", "--out-dir", output, "--out-name", "workspace",
+run("wasm-bindgen", ["--target", "web", "--remove-name-section", "--remove-producers-section", "--out-dir", output, "--out-name", "workspace",
   join(target, "wasm32-unknown-unknown", "release", "relay_web.wasm")]);

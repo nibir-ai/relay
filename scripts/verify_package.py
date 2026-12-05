@@ -12,6 +12,10 @@ wheel = ROOT / f"dist/{metadata['name'].replace('-', '_')}-{metadata['version']}
 with zipfile.ZipFile(wheel) as archive:
     names = archive.namelist()
     assert "relay_backend/static/index.html" in names
+    wasm = [name for name in names if name.startswith("relay_backend/static/assets/") and name.endswith(".wasm")]
+    assert len(wasm) == 1 and archive.read(wasm[0]).startswith(b"\x00asm")
+    notices = archive.read("relay_backend/static/rust-notices.txt").decode("utf-8").splitlines()
+    assert "yew " in "\n".join(notices)
     for service_file in (ROOT / "apps/team-service/relay_team").glob("*.py"):
         assert archive.read("relay_team/" + service_file.name).decode().replace("\r\n", "\n") == service_file.read_text()
     assert "relay_backend/static/brand/relay-symbol.svg" in names

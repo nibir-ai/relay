@@ -344,7 +344,7 @@ impl Component for Workspace {
             <div class="overview-methods" role="group" aria-label="HTTP methods">
              <button aria-pressed={(self.verb=="all").to_string()} onclick={link.callback(|_|Msg::Method("all".into()))}>{"All methods"}</button>
              {for METHODS.iter().filter_map(|verb|{let n=m.routes.iter().filter(|r|r.method==*verb).count(); let selected=self.verb==*verb;
-              (n>0).then(||html!{<button aria-pressed={selected.to_string()} aria-label={format!("Filter {verb} endpoints")} onclick={link.callback(move |_|Msg::Method(if selected{"all"}else{verb}.to_string()))}>{*verb}<span>{n}</span></button>})})}
+              (n>0).then(||html!{<button class={format!("method-{}",verb.to_ascii_lowercase())} aria-pressed={selected.to_string()} aria-label={format!("Filter {verb} endpoints")} onclick={link.callback(move |_|Msg::Method(if selected{"all"}else{verb}.to_string()))}>{*verb}<span>{n}</span></button>})})}
             </div><div class={classes!("group-directory",if self.list{"layout-list"}else{"layout-board"})}>
              if groups.is_empty(){<p>{"No endpoints match the current filters."}</p>}
              {for groups.iter().map(|(g,items)|{let first=items[0].id.clone();html!{<section class="route-group" key={g.to_string()}>

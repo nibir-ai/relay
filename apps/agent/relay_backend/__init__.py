@@ -1,6 +1,6 @@
 """Relay's local API tester and native FastAPI integration."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 from .integration import install_relay
 
