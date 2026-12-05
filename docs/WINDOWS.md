@@ -4,13 +4,13 @@ A free, open-source desktop API tester under Apache-2.0. The core workflow must 
 
 ## Product direction
 
-Backend developers should open Relay, paste an address, add auth and send. The request editor sits above a wide response pane. Method colors, visible per-request auth, an always reachable Send/Cancel control, readable response text and predictable keyboard actions carry the interface. Inherit Relay's five themes and identity; avoid promotional UI, dashboard metrics and decorative panels. No fake collections, disabled placeholders or claims of feature parity.
+Backend developers should open Relay, paste an address, add auth and send. The request editor sits above a wide response pane. Method colors, visible per-request auth, an always reachable Send/Cancel control, readable response text and predictable keyboard actions carry the interface. Inherit Relay's themes and identity; avoid promotional UI, dashboard metrics and decorative panels. No fake collections, disabled placeholders or claims of feature parity.
 
 The first supported target is Windows x64. ARM64 and other operating systems require separate consumer verification. Desktop release tags use the `desktop/v` prefix rather than changing backend package versions. This document defines scope; no desktop release is published yet and there is no launch date.
 
 ## 0.1.1 desktop candidate
 
-New sessions open in Cobalt Glass. Use the collection environment selector above the editor to check the target before sending. **Expand** gives the response the editor’s space; **Show request** or Escape brings the editor back.
+New development builds open in Midnight Glass. Cobalt Glass remains the light option. Use the collection environment selector above the editor to check the target before sending. **Expand** gives the response the editor’s space; **Show request** or Escape brings the editor back.
 
 Debian, Fedora and Arch are additional Linux targets. The Linux build currently runs requests in memory. Protected storage and clean package installation, upgrade and removal on each distribution are required before publishing downloads.
 

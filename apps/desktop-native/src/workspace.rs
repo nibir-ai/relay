@@ -84,6 +84,10 @@ fn color(value: &str) -> Color {
 
 fn palette(theme: &str) -> Palette {
     let colors = match theme {
+        "Midnight Glass" => [
+            "#16151f", "#2b283a", "#201f2c", "#242230", "#413e52", "#f0eef8", "#b4afc5", "#b4a6ff",
+            "#211c32",
+        ],
         "One Dark" => [
             "#21242c", "#1b1e25", "#272b34", "#1e2128", "#383e4a", "#edf0f7", "#a9b1c3", "#79c1ff",
             "#111d28",
@@ -129,7 +133,7 @@ fn method_color(method: &str, p: &Palette) -> Color {
         "GET" => p.green,
         "POST" => p.amber,
         "DELETE" => p.danger,
-        "PUT" | "PATCH" => color(if p.light { "#2f62a7" } else { "#9dbffc" }),
+        "PUT" | "PATCH" => color(if p.light { "#2f62a7" } else { "#c3b3fa" }),
         _ => p.muted,
     }
 }
@@ -1160,8 +1164,8 @@ fn response(state: &State, p: &Palette, kit: &Kit) -> El {
         .grow(1.0)
         .shrink()
         .min_h(131.0)
-        .radius(8.0)
-        .clip_rounded(8.0)
+        .radius(12.0)
+        .clip_rounded(12.0)
         .fill(p.panel)
         .border(1.0, p.edge)
         .child(top)
@@ -1376,7 +1380,7 @@ fn collection_board(state: &State, p: &Palette) -> El {
                 _ => "#e5eaf5",
             })
         } else {
-            p.panel.mix(tone, 0.14)
+            p.panel.mix(tone, 0.22)
         };
         let card = col()
             .key(format!("card-{}", draft.id))
@@ -1537,7 +1541,8 @@ pub fn view(state: &State, _: &mut Cx<State>) -> El {
     let top = row()
         .h(54.0)
         .items_center()
-        .fill(p.panel)
+        .fill(p.rail.alpha(0.75))
+        .backdrop_blur(10.0)
         .border_sides([0.0, 0.0, 1.0, 0.0], p.edge)
         .child(
             row()

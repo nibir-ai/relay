@@ -1,5 +1,5 @@
 import { createRef, useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import Operations from "./Operations";
 import type { Endpoint, Progress, Snapshot, Workspace } from "./types";
@@ -54,42 +54,42 @@ function Harness({
     />
   );
 }
-it("closes and reopens API categories from the toolbar", () => {
-  render(<Harness />);
-  fireEvent.click(screen.getByRole("button", { name: "POST /items POST items" }));
-  fireEvent.click(screen.getByRole("button", { name: "Close all" }));
+it("closes and reopens API categories from the toolbar", async () => {
+  await act(async () => { render(<Harness />); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "POST /items POST items" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Close all" })); });
   expect(screen.getByRole("button", { name: "Items 5" })).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByText("Test POST request")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Open all" }));
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Open all" })); });
   expect(screen.getByRole("button", { name: "Items 5" })).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByRole("button", { name: "Close all" })).toBeVisible();
 });
-it("opens APIs in place and keeps status changes separate from expansion and testing", () => {
+it("opens APIs in place and keeps status changes separate from expansion and testing", async () => {
   const update = vi.fn();
-  render(<Harness update={update} />);
+  await act(async () => { render(<Harness update={update} />); });
   const post = screen.getByRole("button", { name: "POST /items POST items" });
-  fireEvent.click(post);
+  await act(async () => { fireEvent.click(post); });
   expect(post).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByText("Test POST request")).toBeVisible();
-  fireEvent.change(screen.getByLabelText("Status for POST /items"), {
+  await act(async () => { fireEvent.change(screen.getByLabelText("Status for POST /items"), {
     target: { value: "done" },
-  });
+  }); });
   expect(update).toHaveBeenCalledWith(endpoints[1], "done");
   expect(post).toHaveAttribute("aria-expanded", "true");
-  fireEvent.click(post);
+  await act(async () => { fireEvent.click(post); });
   expect(screen.queryByText("Test POST request")).not.toBeInTheDocument();
 });
-it("filters by HTTP method with each operation retaining its method color class", () => {
-  render(<Harness />);
+it("filters by HTTP method with each operation retaining its method color class", async () => {
+  await act(async () => { render(<Harness />); });
   for (const endpoint of endpoints)
     expect(
       screen.getByRole("button", {
         name: `${endpoint.method} /items ${endpoint.summary}`,
       }),
     ).toHaveTextContent(endpoint.method);
-  fireEvent.change(screen.getByLabelText("Filter by method"), {
+  await act(async () => { fireEvent.change(screen.getByLabelText("Filter by method"), {
     target: { value: "PATCH" },
-  });
+  }); });
   expect(
     screen
       .getByRole("button", { name: "PATCH /items PATCH items" })
@@ -99,19 +99,19 @@ it("filters by HTTP method with each operation retaining its method color class"
     screen.queryByRole("button", { name: "GET /items GET items" }),
   ).not.toBeInTheDocument();
 });
-it("offers authentication beside every endpoint without expanding it or updating status", () => {
+it("offers authentication beside every endpoint without expanding it or updating status", async () => {
   const update = vi.fn();
   const authorize = vi.fn();
-  render(<Harness update={update} authorize={authorize} />);
+  await act(async () => { render(<Harness update={update} authorize={authorize} />); });
   expect(screen.getAllByRole("button", { name: /^Configure auth for / })).toHaveLength(5);
-  fireEvent.click(screen.getByRole("button", { name: "Configure auth for POST /items" }));
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Configure auth for POST /items" })); });
   expect(authorize).toHaveBeenCalledWith(endpoints[1]);
   expect(screen.queryByText("Test POST request")).not.toBeInTheDocument();
   expect(screen.queryByText("Test GET request")).not.toBeInTheDocument();
   expect(update).not.toHaveBeenCalled();
 });
 
-it("defaults to Done and displays Git creator separately from status updater", () => {
+it("defaults to Done and displays Git creator separately from status updater", async () => {
   const endpoint = endpoints[0];
   const workspace: Workspace = {activity: [], endpoints: {
     [endpoint.id]: {endpoint_id:endpoint.id, fingerprint:endpoint.fingerprint,
@@ -122,30 +122,30 @@ it("defaults to Done and displays Git creator separately from status updater", (
         last_changed_by:{name:"Code Editor",email:"code@example.test"}}
     }
   }};
-  render(<Harness workspace={workspace} />);
+  await act(async () => { render(<Harness workspace={workspace} />); });
   expect(screen.getByLabelText("Status for POST /items")).toHaveValue("done");
   expect(screen.queryByText("Introduced by API Creator")).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Filter by progress"),{target:{value:"done"}});
+  await act(async () => { fireEvent.change(screen.getByLabelText("Filter by progress"),{target:{value:"done"}}); });
   expect(screen.getAllByRole("button",{name:/^Configure auth for /})).toHaveLength(5);
-  fireEvent.click(screen.getByRole("button",{name:"GET /items GET items"}));
+  await act(async () => { fireEvent.click(screen.getByRole("button",{name:"GET /items GET items"})); });
   expect(screen.getByText("Introduced by API Creator")).toBeVisible();
   expect(screen.getByText("Last committed change by Code Editor")).toBeVisible();
   expect(screen.getByText("Status updated by Status Editor")).toBeVisible();
 });
 
-it("opens a group from the overview after its navigation section was collapsed", () => {
-  render(<Harness />);
-  fireEvent.click(screen.getByRole("button", { name: "Close all" }));
-  fireEvent.click(screen.getByRole("button", { name: "Browse Items endpoints" }));
+it("opens a group from the overview after its navigation section was collapsed", async () => {
+  await act(async () => { render(<Harness />); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Close all" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Browse Items endpoints" })); });
   expect(screen.getByText("Test GET request")).toBeVisible();
 });
 
-it("switches between board and list and opens the filtered card", () => {
-  render(<Harness />);
-  fireEvent.click(screen.getByRole("button", { name: "List" }));
+it("switches between board and list and opens the filtered card", async () => {
+  await act(async () => { render(<Harness />); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "List" })); });
   expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(screen.getByLabelText("Filter PATCH endpoints"));
+  await act(async () => { fireEvent.click(screen.getByLabelText("Filter PATCH endpoints")); });
   expect(screen.queryByLabelText("Inspect GET /items")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByLabelText("Inspect PATCH /items"));
+  await act(async () => { fireEvent.click(screen.getByLabelText("Inspect PATCH /items")); });
   expect(screen.getByText("Test PATCH request")).toBeVisible();
 });

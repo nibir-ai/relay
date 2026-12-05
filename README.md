@@ -137,11 +137,13 @@ Tokens and drafts stay in browser session memory. Explicit exports include reque
 
 The 0.1.1 web release puts the endpoint catalog beside a dedicated inspector. Select an operation to read its parameters and documented responses, send a request or bookmark its reference. The light Cobalt Glass theme is the default for new sessions. Existing browser theme choices are retained. FastAPI applications can [open Relay from /docs](docs/FASTAPI.md#use-relay-at-docs-in-011).
 
-On the development branch, the web overview offers board and list views of the discovered endpoints. Open a card to inspect its contract and prepare a request. In the native desktop preview, **Collections** opens a board of local drafts grouped by collection. Selecting a draft returns to its editor. Both workspaces use the [plug-and-cable identity](docs/BRAND.md).
+On the development branch, the web overview offers board and list views of the discovered endpoints. Open a card to inspect its contract and prepare a request. In the native desktop preview, **Collections** opens a board of local drafts grouped by collection. Selecting a draft returns to its editor. New sessions on this branch use Midnight Glass. Both workspaces use the [plug-and-cable identity](docs/BRAND.md). The browser catalog and navigation run in Rust compiled to WebAssembly. The request editor, authentication and report review still use React. Packaged installations include the compiled frontend.
+
+To build the web UI from source, install the Rust WebAssembly target with `rustup target add wasm32-unknown-unknown` and the matching bindings tool with `cargo install wasm-bindgen-cli --version 0.2.130 --locked`. Then run `pnpm install --frozen-lockfile` and `pnpm --dir apps/web build`.
 
 The Relay mark depicts two plugs connected by a cable in the shape of an R. The web and desktop workspaces share this identity.
 
-The Rust desktop preview adds an expandable response pane and places the collection environment next to the theme selector. Windows, Debian, Fedora and Arch are desktop release targets. Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open. The public backend package is 0.1.0 until the 0.1.1 release checks pass.
+The Rust desktop preview adds an expandable response pane and places the collection environment next to the theme selector. Windows, Debian, Fedora and Arch are desktop release targets. Installer lifecycle checks, secure Linux persistence, reviewed desktop exports and protocol coverage remain open. PyPI and npm distribute the 0.1.1 web/backend beta.
 
 ### 0.1.0: first beta
 

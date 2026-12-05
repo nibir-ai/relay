@@ -16,7 +16,14 @@ use rune::{AppSpec, Key, KeyEvent, Latest, TextEdit, Tx};
 use tokio::sync::oneshot;
 use transport::{Auth, Request, Response};
 
-const THEMES: &[&str] = &["Everblush", "One Dark", "Gruvbox", "Nord", "Cobalt Glass"];
+const THEMES: &[&str] = &[
+    "Midnight Glass",
+    "Everblush",
+    "One Dark",
+    "Gruvbox",
+    "Nord",
+    "Cobalt Glass",
+];
 const AUTH: &[&str] = &["None", "Bearer", "Basic", "API key"];
 const EDITORS: &[&str] = &[
     "Parameters",
@@ -250,7 +257,7 @@ impl Default for State {
             drafts: vec![Draft::new(1)],
             selected: 0,
             next_id: 2,
-            theme: "Cobalt Glass".into(),
+            theme: "Midnight Glass".into(),
             menu: None,
             editor: EDITORS[0],
             response_view: ResponseView::Body,
