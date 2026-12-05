@@ -60,8 +60,8 @@
   --get: #61afef;
   --post: #98c379;
   --put: #e5c07b;
-  --patch: #c678dd;
-  --delete: #e06c75;
+  --patch: #d496e5;
+  --delete: #ee9098;
   --head: #56b6c2;
   --options: #abb2bf;
   --error: #e06c75;
@@ -82,7 +82,7 @@
   --post: #b8bb26;
   --put: #fabd2f;
   --patch: #d3869b;
-  --delete: #fb4934;
+  --delete: #ff8070;
   --head: #8ec07c;
   --options: #bdae93;
   --error: #fb4934;
@@ -99,11 +99,11 @@
   --text: #eceff4;
   --muted: #bac4d4;
   --accent: #88c0d0;
-  --get: #81a1c1;
+  --get: #9cbad6;
   --post: #a3be8c;
   --put: #ebcb8b;
-  --patch: #b48ead;
-  --delete: #bf616a;
+  --patch: #cba8c5;
+  --delete: #e99aa4;
   --head: #8fbcbb;
   --options: #d8dee9;
   --error: #d88790;
