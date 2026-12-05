@@ -122,8 +122,8 @@
 .inspection-pane .operation-content { padding: 0; border: 0; }
 .inspection-pane .tester-grid { grid-template-columns: minmax(0,1fr); }
 .inspection-pane .url-bar { position: relative; top: auto; background: color-mix(in srgb,var(--method) 12%,var(--surface)); padding: 7px; border: 1px solid var(--border); border-radius: var(--corner-panel); }
-.app-shell :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { border-radius: var(--corner-control); }
-.app-shell :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible,
+.app-shell :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) { border-radius: var(--corner-control); }
+.app-shell :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus-visible,
 .app-shell :is(.search, .token-input):focus-within {
   --field-focus: color-mix(in srgb, var(--accent) 75%, var(--text));
   outline: none;
@@ -136,6 +136,7 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+  .app-shell :is(.search, .token-input) input:focus-visible { outline: none; }
 }
 .request-panel, .response-panel { border-radius: var(--corner-panel); }
 .terminal-titlebar { background: color-mix(in srgb,var(--green) 11%,var(--surface)); }
