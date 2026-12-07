@@ -40,6 +40,18 @@ install_relay(app)
 
 Run the application with its usual command and open `/relay/` on the same port. In Relay, expand **System**, select `GET /health`, and execute the request. The response should show your handler's JSON and HTTP status.
 
+## Open Relay from FastAPI's /docs path
+
+With `relay-backend` 0.1.1 or later, you can make `/docs` open the local Relay tester. Disable FastAPI's built-in Swagger UI when constructing your development app, then opt in when mounting Relay:
+
+```python
+app = FastAPI(title="Inventory API", docs_url=None)
+# Define your routes as usual.
+install_relay(app, as_docs=True)
+```
+
+Opening `/docs` takes you to `/relay/` on the same backend. The OpenAPI JSON route remains available. Relay refuses to replace an existing GET route at `/docs`, so use the default side-by-side setup above if you want to keep Swagger UI. See the [FastAPI integration guide](../guides/fastapi/) for setup details and mounted applications. Keep this tester on loopback during development.
+
 ## Where Relay helps
 
 When checking user and administrator routes, keep a shared token for common requests and override authentication beside one endpoint. Your backend still enforces permissions. After executing, inspect the actual response and export a report for a teammate. Keep manual implementation status beside the same operation instead of treating an HTTP response as proof that all work is complete.
